@@ -238,6 +238,8 @@ h1{
 }
 .tier-high{background:var(--primary-soft);color:var(--primary)}
 .tier-mid{background:var(--amber-soft);color:#b45309}
+.tier-ext{background:#e2e8f0;color:#334155}
+.ex-size{font-size:11px;font-weight:700;opacity:.72;margin-right:6px}
 .tier-low{background:var(--teal-soft);color:#0f766e}
 .badge-skill{
   margin-top:4px;font-size:12px;color:var(--soft);
@@ -605,15 +607,16 @@ footer{padding:48px 0 60px;border-top:1px solid var(--line)}
           <div class="input-row">
             <div class="input-box" role="status" aria-live="polite">
               <span class="input-dot" aria-hidden="true"></span>
-              <span class="input-text" id="task-text">“给奶茶店做一个排班和考勤网页”</span>
+              <span class="input-text" id="task-text">“给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板”</span>
             </div>
             <button class="run-btn" id="replay-btn" type="button">重新组队</button>
           </div>
           <div class="examples" role="group" aria-label="任务示例">
             <span class="examples-label">点一个试试：</span>
-            <button class="ex-btn active" type="button" data-task="milk">奶茶店排班网页</button>
-            <button class="ex-btn" type="button" data-task="repair">小区报修网页</button>
-            <button class="ex-btn" type="button" data-task="refund">网店退款算错了</button>
+            <button class="ex-btn active" type="button" data-task="chain"><span class="ex-size">大型</span>连锁门店管理系统</button>
+            <button class="ex-btn" type="button" data-task="shop"><span class="ex-size">大型</span>跨境电商平台</button>
+            <button class="ex-btn" type="button" data-task="launch"><span class="ex-size">中型</span>新品上市</button>
+            <button class="ex-btn" type="button" data-task="refund"><span class="ex-size">小型</span>退款算错了</button>
           </div>
         </div>
 
@@ -634,14 +637,14 @@ footer{padding:48px 0 60px;border-top:1px solid var(--line)}
 
         <div class="office">
           <div class="office-top">
-            <span class="office-status"><span class="status-pulse" aria-hidden="true"></span><span id="office-count">已就位 5 位员工</span></span>
-            <span class="office-summary" id="office-summary">能同时做的活全拆开，写和查分开把关</span>
+            <span class="office-status"><span class="status-pulse" aria-hidden="true"></span><span id="office-count">已就位 9 位员工 + 1 位外援</span></span>
+            <span class="office-summary" id="office-summary">四块业务同时开工，查资料派给外援，写和查分开</span>
           </div>
           <div class="desks" id="desks"></div>
         </div>
 
         <div class="stage-foot">
-          <span>示意动画，不是真的在运行。奶茶店案例只比较过组队方案，没有真的开工。</span>
+          <span>示意动画，不是真的在运行。人数和岗位是举例，实际按你的任务和额度定。</span>
           <span>头顶工牌 = 岗位 · 模型档次 · 配的 skill</span>
         </div>
       </div>
@@ -776,7 +779,7 @@ footer{padding:48px 0 60px;border-top:1px solid var(--line)}
             </div>
           </div>
           <p><strong>一次派 6 个 GPT-6.2 Astra 子代理干活，走 Dot 单独的额度，不占你的 Codex 额度。</strong>每次问答都有记录，断开了也能按编号取回。</p>
-          <p class="ext-limit">需要能用 Dot 的 ChatGPT 账号，和一台装了 Orca 与 Codex 的 Windows 电脑。实测 6 个子代理干完一轮，Codex 额度读数没有变化。Dot 自己的额度有多少，以你的套餐为准。</p>
+          <p class="ext-limit">需要能用 Dot 的 ChatGPT 账号，和一台装了 Orca 与 Codex 的 Windows 电脑。实测 6 个子代理干完一轮，Codex 额度读数没有变化。Dot 每天有上限，用完当天还能聊，等重置后再派新活。Plus 用户正在分批开通。</p>
         </article>
         <article class="ext-card">
           <div class="ext-head">
@@ -785,8 +788,8 @@ footer{padding:48px 0 60px;border-top:1px solid var(--line)}
               <h3>Meta Muse <span class="exp-tag">实验功能，已实测</span></h3>
             </div>
           </div>
-          <p><strong>免费版就能干活，用的是 Muse 自己送的额度。</strong>任务和结果走本机文件夹，不用服务器，不用交出密码。</p>
-          <p class="ext-limit">它自己来领活、自己交回。实测查三个平台的官方文档，12 句原文全部对得上。能自己做哪些事，由你先在 Muse 里说好。需要一台装了 Orca 与 Muse 桌面版的 Windows 电脑。额度以 Muse 为准。</p>
+          <p><strong>免费版就能干活，邀请好友最多能领 300 亿 token。</strong>用的是 Muse 自己的额度，不占你别家的。任务和结果走本机文件夹，不用服务器，不用交出密码。</p>
+          <p class="ext-limit">它自己来领活、自己交回。实测查三个平台的官方文档，12 句原文全部对得上。能自己做哪些事，由你先在 Muse 里说好。需要一台装了 Orca 与 Muse 桌面版的 Windows 电脑。邀请 1 位好友，双方各得 10 亿，最多算 30 位；规则以 Muse 里显示的为准。</p>
         </article>
       </div>
       <dl class="metrics" aria-label="Dot 实测数据">
@@ -845,68 +848,117 @@ footer{padding:48px 0 60px;border-top:1px solid var(--line)}
 
 <script>
 const TASKS = {
-  milk: {
-    prompt: '“给奶茶店做一个排班和考勤网页”',
+  chain: {
+    prompt: '“给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板”',
     ask: '额度已核对。这次要快、平衡，还是省？',
     modes: {
       fast: {
-        summary: '能同时做的活全拆开，写和查分开把关',
+        summary: '四块业务同时开工，查资料派给外援，写和查分开',
         team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'拆活与验收' },
-          { icon:'bot-dev', role:'主力开发', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'排班与工时' },
-          { icon:'bot-ui', role:'页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'店长店员屏' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查权限算账' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'走真实流程' }
+          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
+          { icon:'bot-dev', role:'收银订单', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'下单退款对账' },
+          { icon:'bot-dev', role:'库存采购', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'门店调货补货' },
+          { icon:'bot-dev', role:'会员财务', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'储值分账报表' },
+          { icon:'bot-ui', role:'总部看板', tier:'中', tc:'tier-mid', skill:'接口核对', note:'跨店经营数据' },
+          { icon:'bot-ui', role:'门店页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'店员每天要用' },
+          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查钱和权限' },
+          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'逐店对账' },
+          { icon:'bot-qa', role:'发布', tier:'中', tc:'tier-mid', skill:'发布检查', note:'先试点再铺开' },
+          { icon:'bot-dot', role:'外援Dot', tier:'外援', tc:'tier-ext', skill:'查资料', note:'比支付接口' }
         ]
       },
       balanced: {
-        summary: '做完一件查一件，页面由主力兼，省一份并行额度',
+        summary: '先打通收银和库存，再做会员、财务和看板',
         team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'拆活与验收' },
-          { icon:'bot-dev', role:'主力开发', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'规则兼页面' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查权限算账' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'走真实流程' }
+          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
+          { icon:'bot-dev', role:'交易与财务', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'收银会员分账' },
+          { icon:'bot-dev', role:'库存采购', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'门店调货补货' },
+          { icon:'bot-ui', role:'页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'总部和门店屏' },
+          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查钱和权限' },
+          { icon:'bot-qa', role:'测试与发布', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'先试点一家店' }
         ]
       },
       save: {
-        summary: '排队做，先用便宜模型起步，关键算账仍有人把关',
+        summary: '一块一块排队做，管钱的地方仍用强模型把关',
         team: [
-          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'统筹兼抽查' },
-          { icon:'bot-dev', role:'主力开发', tier:'便宜', tc:'tier-low', skill:'按项目现写', note:'按单排队写' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'算账必把关' }
+          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'排顺序和验收' },
+          { icon:'bot-dev', role:'主力开发', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'一块做完再下块' },
+          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查钱和权限' },
+          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'逐店对账' }
         ]
       }
     }
   },
-  repair: {
-    prompt: '“给小区做一个业主报修和物业派单网页”',
+  shop: {
+    prompt: '“做一个跨境电商平台：多语言商城、支付、物流跟踪、商家后台和 AI 客服”',
     ask: '额度已核对。这次要快、平衡，还是省？',
     modes: {
       fast: {
-        summary: '报修端与派单端并行推进，权限与流程同步查',
+        summary: '商城、支付、物流和客服并行，外援去查各国规定',
         team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口派活' },
-          { icon:'bot-dev', role:'主力开发', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'派单状态流' },
-          { icon:'bot-ui', role:'页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'业主物业屏' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'业主隐私权' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'全流程实测' }
+          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
+          { icon:'bot-dev', role:'支付订单', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'多币种和退款' },
+          { icon:'bot-dev', role:'物流跟踪', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'对接物流商' },
+          { icon:'bot-dev', role:'AI客服', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'答不了转人工' },
+          { icon:'bot-ui', role:'商城页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'多语言手机优先' },
+          { icon:'bot-ui', role:'商家后台', tier:'中', tc:'tier-mid', skill:'接口核对', note:'上架发货结算' },
+          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查支付和隐私' },
+          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'从下单走到退款' },
+          { icon:'bot-muse', role:'外援Muse', tier:'外援', tc:'tier-ext', skill:'查资料', note:'各国税和规定' }
         ]
       },
       balanced: {
-        summary: '4 人稳步推进，先打通核心报修再补细节',
+        summary: '先让一个国家能下单，再加语言、物流和客服',
         team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口派活' },
-          { icon:'bot-dev', role:'主力开发', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'后端兼页面' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'隐私与权限' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'全流程实测' }
+          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
+          { icon:'bot-dev', role:'支付订单', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'多币种和退款' },
+          { icon:'bot-dev', role:'物流与客服', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'对接外部服务' },
+          { icon:'bot-ui', role:'页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'商城和商家后台' },
+          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查支付和隐私' },
+          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'从下单走到退款' }
         ]
       },
       save: {
-        summary: '3 人精简版，小步做完再测，省额度',
+        summary: '先做一种语言、一个国家，跑通再扩',
         team: [
-          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'统筹兼复核' },
-          { icon:'bot-dev', role:'主力开发', tier:'便宜', tc:'tier-low', skill:'按项目现写', note:'单线开发' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'逐单核对' }
+          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'排顺序和验收' },
+          { icon:'bot-dev', role:'主力开发', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'先跑通下单' },
+          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查支付和隐私' },
+          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'从下单走到退款' }
+        ]
+      }
+    }
+  },
+  launch: {
+    prompt: '“新品下个月上市：做市场调研、宣传文案、短视频脚本和官网”',
+    ask: '额度已核对。这次要快、平衡，还是省？',
+    modes: {
+      fast: {
+        summary: '调研先交底，文案、视频和官网跟着同时做',
+        team: [
+          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定卖点和验收' },
+          { icon:'bot-dot', role:'外援Dot', tier:'外援', tc:'tier-ext', skill:'查资料', note:'竞品和用户评价' },
+          { icon:'bot-dev', role:'文案', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'卖点和投放稿' },
+          { icon:'bot-dev', role:'视频脚本', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'分镜和口播' },
+          { icon:'bot-ui', role:'官网', tier:'中', tc:'tier-mid', skill:'接口核对', note:'介绍和预约' },
+          { icon:'bot-review', role:'审稿', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查夸大和错数' }
+        ]
+      },
+      balanced: {
+        summary: '一个人写文案和脚本，口径更统一',
+        team: [
+          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定卖点和调研' },
+          { icon:'bot-dev', role:'文案与脚本', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'一套口径写到底' },
+          { icon:'bot-ui', role:'官网', tier:'中', tc:'tier-mid', skill:'接口核对', note:'介绍和预约' },
+          { icon:'bot-review', role:'审稿', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查夸大和错数' }
+        ]
+      },
+      save: {
+        summary: '先出文案，再改成脚本和官网，排队做',
+        team: [
+          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'调研兼验收' },
+          { icon:'bot-dev', role:'内容与官网', tier:'便宜', tc:'tier-low', skill:'按项目现写', note:'一件一件排队' },
+          { icon:'bot-review', role:'审稿', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查夸大和错数' }
         ]
       }
     }
@@ -941,7 +993,7 @@ const TASKS = {
   }
 };
 
-let currentTask = 'milk';
+let currentTask = 'chain';
 let currentMode = 'fast';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const desksEl = document.getElementById('desks');
@@ -957,17 +1009,18 @@ function renderOffice(animate = true) {
   const m = t.modes[currentMode];
   taskTextEl.textContent = t.prompt;
   leadSayEl.innerHTML = '<strong>领导 bot：</strong>' + t.ask;
-  countEl.textContent = '已就位 ' + m.team.length + ' 位员工';
+  const helpers = m.team.filter((x) => x.tier === '外援').length;
+  countEl.textContent = '已就位 ' + (m.team.length - helpers) + ' 位员工' + (helpers ? ' + ' + helpers + ' 位外援' : '');
   summaryEl.textContent = m.summary;
   fixedPillEl.classList.toggle('show', Boolean(t.fixed));
   modeGroupEl.classList.toggle('muted', Boolean(t.fixed));
 
-  const totalSlots = 5;
+  const totalSlots = Math.max(5, m.team.length);
   let html = '';
   for (let i = 0; i < totalSlots; i++) {
     const member = m.team[i];
     if (member) {
-      const delay = (!animate || reducedMotion) ? 0 : i * 140;
+      const delay = (!animate || reducedMotion) ? 0 : i * 110;
       const animStyle = (!animate || reducedMotion) ? 'animation:none' : `animation-delay:${delay}ms`;
       html += `
         <div class="seat occupied" style="${animStyle}">
