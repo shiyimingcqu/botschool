@@ -50,6 +50,7 @@
 ## 它带什么回去
 
 - [build-team](build-team/SKILL.md)：接到任务就照着拆团队，带岗位库、模型选法和工种 skill。
+- [踩坑经验](build-team/踩坑经验.md)：我们真遇到过的问题和以后怎么做。
 - [带队手册](templates/lead-bot-team/SKILL.md)：填的是它自己的团队。
 - [ask-dot](channels/ask-dot/SKILL.md)：可选，你有 Dot 才装。
 - [muse](channels/muse.md)：可选，你有 Muse 才接。
