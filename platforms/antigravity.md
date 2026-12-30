@@ -1,6 +1,14 @@
 # Google Antigravity（反重力）
 
-路径和命令来自官方文档（2026-12-30 查），还没有真的走过入学。
+**入学与续接**（[官方非交互指南](https://antigravity.google/docs/cli/headless/)）
+
+1. 在练习目录运行 `agy models`，确认有可用型号。若要求登录，停下找主人。
+2. 首轮运行 `agy --model "<型号>" -p "<入学原话>" --output-format json`，从返回的 JSON 记下 `conversation_id`。
+3. 每轮运行 `agy --model "<型号>" --conversation "<conversation_id>" -p "<本轮回答>" --output-format json`，沿用首轮型号和会话编号。
+
+**试走记录**（2026-12-30，agy 1.6.6）只到方案，已核验待装手册和资料。读完六课是模型自述，未逐条核对工具日志，未测在线取课、安装及后续流程。
+
+**日常使用**
 
 反重力不像 Orca 有左边栏一直在线的长期 bot。这里的“固定岗位”是一份 Markdown 角色文件，派活时按它启动子 agent，干完即结束，不会长期在线记对话。
 

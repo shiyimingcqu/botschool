@@ -1,6 +1,14 @@
 # OpenCode
 
-路径和命令来自官方文档（2026-12-30 查），还没有真的走过入学。以下按 V2 文档整理，旧版（V1）路径和命令可能不同。
+**还没有实际走通**。2026-12-30 用 OpenCode 2.6.7 只做了登录预检，显示 `No authenticated integrations`。未创建模型会话，未试匿名或免费模型，不计入入学试走。
+
+**入学与续接**（按 [V2 官方命令文档](https://opencode.ai/docs/cli/commands) 整理，旧版路径和命令可能不同）
+
+1. 在新练习目录运行 `opencode auth list`。若显示 `No authenticated integrations`，提示主人“未登录任何集成”，停在预检。
+2. 主人确认可用后，首轮运行 `opencode run "<入学原话>"`。用 `opencode session list` 找到本次入学的会话编号。
+3. 后续运行 `opencode run --session "<会话编号>" "<本轮回答>"`。首轮和续接均未实测。
+
+**日常使用**
 
 OpenCode 不像 Orca 有左边栏一直在线的长期 bot。这里的“固定岗位”是一份 agent 配置文件（可设成子 agent），派活时按它拉起，干完即散，不会长期在线记对话。
 

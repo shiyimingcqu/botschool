@@ -1,6 +1,17 @@
 # OpenAI Codex CLI
 
-路径和命令来自官方文档（2026-12-30 查），还没有真的走过入学。
+**入学与续接**（[官方非交互指南](https://learn.chatgpt.com/docs/non-interactive-mode)）
+
+1. 在自己的练习目录运行 `codex login status`，未登录先停下找主人。首轮运行 `codex exec --json "<入学原话>"`，记下 `thread.started` 里的 `thread_id`。
+2. 后续运行 `codex exec resume "<thread_id>" "<本轮回答>"`。仅在自己信任的非 Git 练习目录，可在首轮的 `exec` 和后续的 `resume` 后分别加 `--skip-git-repo-check`。它只跳过仓库检查。
+3. 非交互读课若报 `approval request failed`，先停下。经主人明确授权，可由主人把允许提供的教材和本轮指令通过标准输入送给 `codex exec resume "<thread_id>" -`。
+
+**试走记录**（2026-12-30，CLI 0.178.0）
+
+- **非交互试走**：读课审批失败后，人工在同一会话补入教材，并按回答复制待装资料、填写手册。试走到提交方案为止，未验证自主准备待装、在线取课或安装及后续流程。
+- **交互补测**：只确认打开了 GitHub 上的入学入口 `ENROLL.md`。看到额度余量提醒后，测试人员中止了本次补测。未证实读完六课，也未进入练习或提交方案。
+
+**日常使用**
 
 Codex CLI 不像 Orca 有左边栏一直在线的长期 bot。这里的“固定岗位”是一份 `.toml` 角色配置，派活时按它拉起子 agent，做完即结束，不会长期在线记对话。
 
