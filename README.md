@@ -10,7 +10,7 @@
 先看你接了哪些模型、几个账号、额度剩多少，**每次都先问你**：额度对不对，要快、平衡还是要省，做到什么程度，额度能用多少。你答了，它再定几个 bot、每个干什么、任务多难、用什么模型、装哪些 skill，列成一份方案给你批准。见 [build-team](build-team/SKILL.md)。
 
 **2. 它还能指挥 ChatGPT Dot。**（实验功能）
-装一个 skill，你的 bot 就能直接给 Dot 派活，Dot 做完把结果带回来，不用你来回复制粘贴，每次问答都有记录。想自己用，也可以在 Orca 左边栏放一个 Dot，点开就聊。见 [ask-dot](channels/ask-dot/SKILL.md)。
+装一个 skill，你的 bot 就能直接给 Dot 派活，一次可以开 6 个 GPT-6.2 Astra 子代理，**走 Dot 单独的额度，不占你的 Codex 额度**。Dot 做完把结果带回来，不用你来回复制粘贴，每次问答都有记录。想自己用，也可以在 Orca 左边栏放一个 Dot，点开就聊。见 [ask-dot](channels/ask-dot/SKILL.md)。
 
 | 我们实测过 | 结果 |
 |---|---|
