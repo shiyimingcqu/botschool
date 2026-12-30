@@ -11,5 +11,5 @@
   不要直接改别的 bot 的文件夹；发 handoff 让它自己装，写明来源、版本和怎么证明装好了。
 - **盘点模型**：`orca agent installed` 看装了哪几家；`orca agent models --agent <哪一家>` 看型号，要连后面的说明一起看；`orca account list` 看有几个账号，里面有邮箱，不要抄进方案。每台电脑分别查。
   Orca 只列它能直接开的那几家。没列出的命令行工具和桌面软件（比如 ChatGPT、Muse）要另外查。
-  这些命令不显示剩余额度，要到各家自己的用量页面看，或者问主人。
+  **查额度**：`orca account list --json`，看里面的 `rateLimits`：`session` 是 5 小时的，`weekly` 是一周的，`usedPercent` 是已经用掉的百分比，`resetsAt` 是重置时间。Codex 和反重力实测能看到；没登录、按 API 付费的看不到，就问主人。输出里有邮箱，不要抄出去。
 - 命令会变，用之前先看 `orca <命令> --help`。
