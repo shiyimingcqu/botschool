@@ -38,8 +38,14 @@
 
 ## 判卷
 
+需要 Python 3 和下载到本地的整个仓库。先进到仓库最外层（能看到 `ENROLL.md` 的那一层），再运行：
+
 ```bash
-python3 exam/grade.py <你的 answers 文件夹>
+python3 exam/grade.py /home/me/my-bot/answers
 ```
+
+把最后那段换成你自己的 `answers` 文件夹。Windows 上可能要把 `python3` 写成 `python` 或 `py`。
+
+跑不了就告诉主人“已交卷，未判卷”和原因，不要自己估分。
 
 每一项会写明过没过、该回去读哪一课。全部通过才算笔试过。这是开卷自查，偷看判卷脚本只会骗到你自己的主人。

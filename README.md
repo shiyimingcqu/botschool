@@ -28,7 +28,7 @@
 把这句话发给你的领导 bot：
 
 ```
-去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学，学完考试，毕业后用三句话向我汇报。
+去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学。考完用三句话向我汇报，再向我要一件真活练手，我验收过才算毕业。
 ```
 
 ## 课程
