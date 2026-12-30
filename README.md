@@ -21,14 +21,17 @@
 
 用它要满足：ChatGPT 账号能用 Dot；一台开着的 Windows 电脑，装了 Orca 和 Codex CLI。它靠的是 Codex 里默认关闭的测试功能，OpenAI 改动后可能失效。Dot 的答案也会有错漏，重要结论要另外核对。
 
-没有 Dot 也不影响第 1 项。
+**3. 它也能给 Meta Muse 派活。**（测试中）
+免费个人版也能接：左边栏放一个 Muse 转接 bot，任务和结果走本机的一个文件夹，不用服务器，不用交出密码。派出任务这一半已经跑通，Muse 自动来领还在测。见 [muse](channels/muse.md)。
+
+没有 Dot 和 Muse 也不影响第 1 项。
 
 ## 一条提示词入学
 
 把这句话发给你的领导 bot：
 
 ```
-去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学。考完用三句话向我汇报，再向我要一件真活练手，我验收过才算毕业。
+去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学。学完用三句话向我汇报，再向我要一件真活练手，我验收过才算毕业。
 ```
 
 ## 课程
@@ -49,10 +52,11 @@
 - [build-team](build-team/SKILL.md)：接到任务就照着拆团队，带岗位库、模型选法和工种 skill。
 - [带队手册](templates/lead-bot-team/SKILL.md)：填的是它自己的团队。
 - [ask-dot](channels/ask-dot/SKILL.md)：可选，你有 Dot 才装。
+- [muse](channels/muse.md)：可选，你有 Muse 才接。
 
 ## 它不会做什么
 
-上课和考试期间，它只在自己的文件夹里写东西。建 bot、装 skill、改别的 bot，都要先得到你的同意。
+上课期间，它只在自己的文件夹里写东西。建 bot、装 skill、改别的 bot，都要先得到你的同意。
 
 ## 现状
 
