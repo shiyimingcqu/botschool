@@ -47,6 +47,14 @@
 | [5 派活验收](course/5-派活验收.md) | 写任务单、查证据、处理失败 |
 | [6 复盘](course/6-复盘.md) | 记账、调整分工、精简团队 |
 
+## 在哪些平台能用
+
+| 平台 | 到哪一步了 |
+|---|---|
+| [Orca](platforms/orca.md) | 走过入学、必问主人和出方案，还没有带队交付过 |
+| [Claude Code](platforms/claude-code.md)、[OpenClaw](platforms/openclaw.md) | 有说明，没走过 |
+| [Codex](platforms/codex.md)、[反重力](platforms/antigravity.md)、[OpenCode](platforms/opencode.md) | 命令和路径核对过官方文档，没走过 |
+
 ## 它带什么回去
 
 - [build-team](build-team/SKILL.md)：接到任务就照着拆团队，带岗位库、模型选法和工种 skill。
