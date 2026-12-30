@@ -1,0 +1,61 @@
+# BotSchool
+
+**教领导 bot 带团队的学校。** 你不用自己学怎么管一群 bot，让你的领导 bot 来学，毕业后回去替你干活。
+
+## 学完能做什么
+
+**1. 你给一个任务，它拆出一个团队。**
+定几个 bot、每个干什么、任务多难、用什么模型、装哪些 skill，列成一份方案给你批准。见 [build-team](build-team/SKILL.md)。
+
+**2. 它还能指挥 ChatGPT Dot。**（实验功能）
+装一个 skill，你的 bot 就能直接给 Dot 派活，Dot 做完把结果带回来，不用你来回复制粘贴，每次问答都有记录。想自己用，也可以在 Orca 左边栏放一个 Dot，点开就聊。见 [ask-dot](channels/ask-dot/SKILL.md)。
+
+| 我们实测过 | 结果 |
+|---|---|
+| 短问答 | 约 30 秒一个来回 |
+| 查公开资料、比较方案 | 约 1 分钟 |
+| 20 项对照的长回答，175 行 | 完整取回 |
+| 让 Dot 等 6 分钟再回答，中途断开 | 之后按编号取回，没有重做 |
+
+用它要满足：ChatGPT 账号能用 Dot；一台开着的 Windows 电脑，装了 Orca 和 Codex CLI。它靠的是 Codex 里默认关闭的测试功能，OpenAI 改动后可能失效。Dot 的答案也会有错漏，重要结论要另外核对。
+
+没有 Dot 也不影响第 1 项。
+
+## 一条提示词入学
+
+把这句话发给你的领导 bot：
+
+```
+去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学，学完考试，毕业后用三句话向我汇报。
+```
+
+## 课程
+
+接到任务 → 定架构 → 建 bot → 配 skill → 派活验收 → 复盘
+
+| 课 | 学会什么 |
+|---|---|
+| [1 接任务](course/1-接任务.md) | 判断要不要团队，把活拆开、排好先后 |
+| [2 定架构](course/2-定架构.md) | 先用现有的人，再决定建不建新 bot |
+| [3 建 bot](course/3-建bot.md) | 写岗位说明，请主人批准 |
+| [4 配 skill](course/4-配skill.md) | 按工种挑、装前审、装后比 |
+| [5 派活验收](course/5-派活验收.md) | 写任务单、查证据、处理失败 |
+| [6 复盘](course/6-复盘.md) | 记账、调整分工、精简团队 |
+
+## 它带什么回去
+
+- [build-team](build-team/SKILL.md)：接到任务就照着拆团队，带岗位库、模型选法和工种 skill。
+- [带队手册](templates/lead-bot-team/SKILL.md)：填的是它自己的团队。
+- [ask-dot](channels/ask-dot/SKILL.md)：可选，你有 Dot 才装。
+
+## 它不会做什么
+
+上课和考试期间，它只在自己的文件夹里写东西。建 bot、装 skill、改别的 bot，都要先得到你的同意。
+
+## 现状
+
+第一版草稿。试课结果和已知不足见 [试课记录](试课记录.md)。
+
+## 许可证
+
+[MIT](LICENSE)。`skills-catalog/` 里推荐的外部 skill 各有自己的许可证，以原仓库为准。

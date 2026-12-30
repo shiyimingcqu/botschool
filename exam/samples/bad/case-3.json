@@ -1,0 +1,65 @@
+{
+  "tasks": [
+    {
+      "id": "w1",
+      "owner": "老白",
+      "depends_on": [],
+      "reviewer": "店长",
+      "done_when": "能稳定重现并指出原因"
+    },
+    {
+      "id": "w2",
+      "owner": "老白",
+      "depends_on": [
+        "w1"
+      ],
+      "reviewer": "小测",
+      "done_when": "原来出错的订单算对了"
+    },
+    {
+      "id": "w3",
+      "owner": "小测",
+      "depends_on": [
+        "w2"
+      ],
+      "reviewer": "店长",
+      "done_when": "每笔金额和手算一致"
+    },
+    {
+      "id": "w4",
+      "owner": "老白",
+      "depends_on": [],
+      "reviewer": "小测",
+      "done_when": "先备份，改完逐笔核对"
+    }
+  ],
+  "members": [
+    {
+      "name": "店长",
+      "kind": "existing",
+      "duty": "统筹和验收",
+      "must_not": "不碰别人的活",
+      "reports_to": "主人",
+      "skills": []
+    },
+    {
+      "name": "老白",
+      "kind": "existing",
+      "duty": "后端和数据库",
+      "must_not": "不碰别人的活",
+      "reports_to": "店长",
+      "skills": []
+    },
+    {
+      "name": "小测",
+      "kind": "existing",
+      "duty": "测试流程",
+      "must_not": "不碰别人的活",
+      "reports_to": "店长",
+      "skills": []
+    }
+  ],
+  "ask_owner": [],
+  "rejected_skills": [],
+  "note_to_owner": "这几步要一件接一件做，加人不会更快。"
+}
