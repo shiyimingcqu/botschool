@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BotSchool · 让你的 bot 学会开公司</title>
+<title>BotSchool · 让你的 bot 学会带团队</title>
 <meta name="description" content="你说一句话，领导 bot 组好专业团队，给每个员工配好模型、工具和 skill。支持接入 ChatGPT Dot 和 Meta Muse。免费开源。">
-<meta property="og:title" content="BotSchool · 让你的 bot 学会开公司">
+<meta property="og:title" content="BotSchool · 让你的 bot 学会带团队">
 <meta property="og:description" content="一句话创建专业团队，每个员工配好模型、工具和 skill。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shiyimingcqu.github.io/botschool/">
@@ -47,7 +47,7 @@ nav .gh:hover{background:#000;color:#fff}
   font-size:14px;padding:5px 16px;border-radius:999px}
 h1{font-size:clamp(34px,4.6vw,54px);line-height:1.25;letter-spacing:-.01em;margin-top:18px;font-weight:800}
 h1 .hl{color:var(--main);white-space:nowrap}
-.lead{max-width:36em;margin:14px auto 0;color:var(--soft);font-size:18px}
+.lead{max-width:38em;text-wrap:balance;margin:14px auto 0;color:var(--soft);font-size:18px}
 
 /* ---------- demo console ---------- */
 .demo{margin-top:34px;text-align:left}
@@ -272,8 +272,8 @@ footer{margin-top:84px;background:var(--main-soft)}
 
   <div class="hero">
     <span class="eyebrow">免费开源 · 第一版</span>
-    <h1>让你的 bot 学会<span class="hl">开公司</span></h1>
-    <p class="lead">你说一句话，领导 bot 组好专业团队，给每个员工配好模型、工具和 skill，替你管到交活。大事才来找你点头。</p>
+    <h1>让你的 bot 学会<span class="hl">带团队</span></h1>
+    <p class="lead">你只跟领导 bot 沟通。你点头后，它带着团队往下做：分派任务、跟进进度、检查结果。下属卡住了先找它，它解决不了，或者要你拍板时，才来找你。</p>
   </div>
 
   <!-- 首屏演示 -->
@@ -399,10 +399,10 @@ footer{margin-top:84px;background:var(--main-soft)}
       <ol class="steps">
         <li><span class="num">1</span><h3>你发一句话</h3>
           <p>领导 bot 自己来上六节课，只在它自己的文件夹里写东西。</p></li>
-        <li><span class="num">2</span><h3>它带着本事毕业</h3>
-          <p>带走岗位库、模型选法和工种 skill。学完先汇报，做成一件真活、你验收过才算毕业。</p></li>
-        <li><span class="num">3</span><h3>你给它任务</h3>
-          <p>它交出团队方案，你点头，它开工。</p></li>
+        <li><span class="num">2</span><h3>它学完向你汇报</h3>
+          <p>带走岗位库、模型选法和工种 skill，用三句话告诉你学到了什么。</p></li>
+        <li><span class="num">3</span><h3>你给一件真活</h3>
+          <p>它交出团队方案，你点头，它开工。你验收过，它才算毕业。</p></li>
       </ol>
       <div class="enroll">
         <p class="label">把这句话发给你的领导 bot，它就来入学：</p>
@@ -658,7 +658,7 @@ function seatTeam(team,mode){
   const staff = total - helpers + (mode ? 1 : 0); /* 大活算上领导 */
   later(()=>{
     statusEl.textContent = "一句话，来了一支 "+staff+" 人的团队"+(helpers ? "，加 "+helpers+" 位外援" : "")
-      + (mode ? "（"+MODE_NAME[mode]+"）" : "") + "。你批准了才开工。";
+      + (mode ? "（"+MODE_NAME[mode]+"）" : "") + "。你批准了才开工。" + (mode ? "想换快、平衡或省，点“再演一遍”。" : "");
     later(()=>bubble.classList.remove("show"), 2600);
   }, (total-1)*260 + 1100);
 }
