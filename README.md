@@ -1,5 +1,7 @@
 # BotSchool
 
+[看介绍页](https://shiyimingcqu.github.io/botschool/)
+
 **教领导 bot 带团队的学校。** 你不用自己学怎么管一群 bot，让你的领导 bot 来学，毕业后回去替你干活。
 
 ## 学完能做什么

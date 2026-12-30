@@ -58,4 +58,4 @@ description: 直接和主人的 ChatGPT Dot 对话或派活，并拿回它的回
 
 ## 没测过
 
-改文件、需要批准的操作、两个 bot 同时来、Mac 和 Linux。
+改文件、需要批准的操作、Mac 和 Linux。
