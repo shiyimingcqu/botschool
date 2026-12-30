@@ -5,831 +5,411 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BotSchool · 让你的 bot 学会开公司</title>
 <meta name="description" content="你说一句话，领导 bot 组好专业团队，给每个员工配好模型、工具和 skill。支持接入 ChatGPT Dot 和 Meta Muse。免费开源。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%232563eb'/%3E%3Crect x='7' y='11' width='18' height='10' rx='5' fill='%23fff'/%3E%3Ccircle cx='12.5' cy='16' r='2' fill='%23111827'/%3E%3Ccircle cx='19.5' cy='16' r='2' fill='%23111827'/%3E%3C/svg%3E">
+<meta property="og:title" content="BotSchool · 让你的 bot 学会开公司">
+<meta property="og:description" content="一句话创建专业团队，每个员工配好模型、工具和 skill。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shiyimingcqu.github.io/botschool/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='7' width='24' height='20' rx='7' fill='%23e86a17'/%3E%3Ccircle cx='12' cy='16' r='2.4' fill='%23fff'/%3E%3Ccircle cx='20' cy='16' r='2.4' fill='%23fff'/%3E%3Cpath d='M16 7V3' stroke='%23e86a17' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
-  --bg:#ffffff;
-  --surface:#f4f6fa;
-  --surface-2:#eef2f8;
-  --ink:#111827;
-  --soft:#4b5563;
-  --muted:#6b7280;
-  --line:#e2e8f0;
-  --line-strong:#cbd5e1;
-  --primary:#2563eb;
-  --primary-hover:#1d4ed8;
-  --primary-soft:#eff4ff;
-  --primary-border:#bfdbfe;
-  --amber:#d97706;
-  --amber-soft:#fef3c7;
-  --teal:#0d9488;
-  --teal-soft:#ccfbf1;
-  --guest:#475569;
-  --guest-soft:#f1f5f9;
-  --radius:20px;
-  --radius-sm:12px;
-  --shadow:0 16px 40px -18px rgba(17,24,39,.14), 0 2px 6px rgba(17,24,39,.04);
+  color-scheme:light;
+  --main:#e86a17; --main-dark:#c6530a; --main-soft:#fff1e6;
+  --ink:#26303b; --soft:#5d6a76; --line:#e3e8ec; --bg:#fdfcfa; --card:#fff;
+  --blue:#2f7de1; --blue-soft:#e8f2fd; --yellow:#f2b705; --yellow-soft:#fff6d9;
+  --floor:#ffe9d6; --floor2:#ffd9b8; --wall:#fff7ef;
+  --radius:22px;
+  --shadow:0 18px 44px rgba(38,48,59,.10),0 3px 10px rgba(38,48,59,.06);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--ink);
-  font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
-  -webkit-font-smoothing:antialiased;
-}
-h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
-a{color:inherit;text-decoration:none}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16.5px/1.75 "Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+a{color:inherit}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.wrap{max-width:1120px;margin:0 auto;padding-inline:24px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:24px}
+.soft{color:var(--soft)}
 
-/* 顶部导航 */
-.nav{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:16px 0;
-}
-.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.02em}
-.brand-mark{width:30px;height:30px;display:block}
-.nav-links{display:flex;align-items:center;gap:24px;font-size:14px;color:var(--soft)}
-.nav-links a:hover{color:var(--ink)}
-.nav-cta{
-  padding:8px 16px;border-radius:999px;background:var(--ink);color:#fff!important;
-  font-weight:600;font-size:13px;transition:background .15s;
-}
-.nav-cta:hover{background:#1f2937}
+/* ---------- nav ---------- */
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:18px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em;text-decoration:none}
+.logo svg{width:32px;height:32px}
+nav .links{display:flex;gap:26px;font-size:15px;align-items:center}
+nav .links a:not(.gh){text-decoration:none;color:var(--soft)}
+nav .links a:not(.gh):hover{color:var(--ink)}
+nav .gh{text-decoration:none;background:var(--ink);color:#fff;padding:8px 18px;border-radius:999px;font-weight:600}
+nav .gh:hover{background:#000;color:#fff}
 
-/* 首屏 */
-.hero{padding:24px 0 64px}
-.hero-head{text-align:center;max-width:680px;margin:0 auto 28px}
-.pill-tag{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:4px 12px;border-radius:999px;
-  background:var(--primary-soft);color:var(--primary);border:1px solid var(--primary-border);
-  font-size:13px;font-weight:600;margin-bottom:14px;
-}
-h1{
-  font-size:clamp(32px,4.2vw,48px);line-height:1.18;letter-spacing:-.03em;font-weight:700;
-}
-.hero-sub{margin-top:12px;font-size:17px;color:var(--soft)}
+/* ---------- hero text ---------- */
+.hero{padding-top:26px;text-align:center}
+.eyebrow{display:inline-block;background:var(--main-soft);color:var(--main-dark);font-weight:700;
+  font-size:14px;padding:5px 16px;border-radius:999px}
+h1{font-size:clamp(34px,4.6vw,54px);line-height:1.25;letter-spacing:-.01em;margin-top:18px;font-weight:800}
+h1 .hl{color:var(--main);white-space:nowrap}
+.lead{max-width:36em;margin:14px auto 0;color:var(--soft);font-size:18px}
 
-/* 首屏互动演示舞台 */
-.stage{
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:26px;
-  padding:20px;
-  box-shadow:var(--shadow);
-}
-.composer{
-  background:#fff;
-  border:1px solid var(--line);
-  border-radius:18px;
-  padding:12px 14px 14px;
-}
-.input-row{
-  display:flex;align-items:center;gap:12px;
-}
-.input-box{
-  flex:1;min-width:0;
-  display:flex;align-items:center;gap:10px;
-  padding:10px 14px;border-radius:12px;
-  background:var(--surface);border:1px solid var(--line);
-  font-size:16px;font-weight:600;color:var(--ink);
-}
-.input-dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex:none}
-.input-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.run-btn{
-  flex:none;border:0;border-radius:12px;
-  padding:11px 20px;background:var(--primary);color:#fff;
-  font-weight:600;font-size:14px;transition:background .15s,transform .12s;
-}
-.run-btn:hover{background:var(--primary-hover)}
-.run-btn:active{transform:scale(.98)}
-.examples{
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
-  margin-top:10px;padding-left:2px;
-}
-.examples-label{font-size:12px;color:var(--muted);margin-right:4px}
-.ex-btn{
-  border:1px solid var(--line);background:#fff;color:var(--soft);
-  border-radius:999px;padding:6px 13px;font-size:13px;font-weight:500;
-  transition:all .15s;
-}
-.ex-btn:hover{border-color:var(--primary-border);color:var(--primary);background:var(--primary-soft)}
-.ex-btn.active{
-  border-color:var(--primary);background:var(--primary);color:#fff;font-weight:600;
-}
+/* ---------- demo console ---------- */
+.demo{margin-top:34px;text-align:left}
+.taskbar{background:var(--card);border:2px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);
+  padding:16px 20px;display:flex;align-items:center;gap:14px}
+.taskbar .who{flex:none;width:38px;height:38px;border-radius:50%;background:var(--blue-soft);
+  display:grid;place-items:center;font-weight:800;color:var(--blue)}
+.taskbar .say{font-size:19px;font-weight:600;min-height:1.6em}
+.taskbar .cursor{display:inline-block;width:2px;height:1.05em;background:var(--main);vertical-align:-.15em;
+  margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.examples{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.examples .hint{font-size:14px;color:var(--soft);margin-right:2px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 18px;font-weight:600;font-size:15px;
+  transition:border-color .15s,background .15s,transform .15s}
+.chip small{font-size:12px;opacity:.75;margin-right:6px}
+.chip:hover{border-color:var(--main);transform:translateY(-1px)}
+.chip[aria-pressed="true"]{background:var(--main);border-color:var(--main);color:#fff}
 
-/* 领导发问气泡 */
-.lead-bar{
-  display:flex;align-items:center;gap:14px;
-  margin-top:14px;
-  background:#fff;border:1px solid var(--primary-border);border-radius:18px;
-  padding:12px 16px;
-  box-shadow:0 4px 14px -8px rgba(37,99,235,.22);
-}
-.lead-avatar{width:46px;height:46px;flex:none}
-.lead-content{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.lead-say{font-size:15px;color:var(--ink)}
-.lead-say strong{color:var(--primary);font-weight:700;margin-right:6px}
-.mode-wrap{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
-.fixed-pill{
-  display:none;font-size:12px;font-weight:600;
-  padding:4px 10px;border-radius:999px;
-  background:var(--amber-soft);color:#b45309;
-}
-.fixed-pill.show{display:inline-block}
-.mode-group{display:inline-flex;gap:6px;background:var(--surface);padding:4px;border-radius:999px;border:1px solid var(--line)}
-.mode-group.muted{opacity:.6}
-.mode-btn{
-  border:0;background:transparent;color:var(--soft);
-  padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;
-  transition:all .15s;
-}
-.mode-btn:hover{color:var(--ink)}
-.mode-btn.active{background:#fff;color:var(--primary);box-shadow:0 2px 6px rgba(17,24,39,.08)}
+/* ---------- office stage ---------- */
+.office{position:relative;margin-top:20px;border-radius:28px;overflow:hidden;box-shadow:var(--shadow);
+  border:1.5px solid var(--line);background:linear-gradient(var(--wall) 0 268px,var(--floor) 268px 100%);
+  height:672px;transition:height .35s}
+.office::before{ /* floor boards */
+  content:"";position:absolute;left:0;right:0;top:268px;bottom:0;
+  background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(198,83,10,.10) 118px 120px)}
+.office::after{ /* skirting */
+  content:"";position:absolute;left:0;right:0;top:262px;height:6px;background:var(--floor2)}
+.win{position:absolute;top:34px;width:150px;height:104px;border-radius:16px;background:var(--blue-soft);
+  border:5px solid #fff;box-shadow:0 4px 14px rgba(38,48,59,.08)}
+.win::before,.win::after{content:"";position:absolute;background:#fff}
+.win::before{left:50%;top:0;bottom:0;width:5px;transform:translateX(-50%)}
+.win::after{top:50%;left:0;right:0;height:5px;transform:translateY(-50%)}
+.win.a{left:4%}.win.b{right:4%}
+.clock{position:absolute;top:58px;left:30%;transform:translateX(-50%);width:52px;height:52px;border-radius:50%;
+  background:#fff;border:4px solid var(--ink)}
+.clock::before,.clock::after{content:"";position:absolute;left:50%;bottom:50%;background:var(--ink);border-radius:3px;transform-origin:bottom}
+.clock::before{width:4px;height:15px;transform:translateX(-50%)}
+.clock::after{width:4px;height:11px;transform:translateX(-50%) rotate(115deg)}
+.plant{position:absolute;bottom:26px;width:54px}
+.plant.p1{left:2.2%}.plant.p2{right:2.2%}
+.door{position:absolute;right:0;top:180px;width:14px;height:260px;background:var(--main);
+  border-radius:8px 0 0 8px;opacity:.9}
+.door::after{content:"";position:absolute;left:4px;top:50%;width:6px;height:6px;border-radius:50%;background:#fff}
 
-/* 迷你办公室地板 */
-.office{
-  position:relative;
-  margin-top:14px;
-  background:
-    radial-gradient(circle at 18% 12%, rgba(37,99,235,.07), transparent 46%),
-    radial-gradient(circle at 85% 88%, rgba(13,148,136,.07), transparent 44%),
-    linear-gradient(180deg, #fafcff 0%, #f3f6fb 100%);
-  border:1px solid var(--line);
-  border-radius:20px;
-  padding:20px 20px 22px;
-  overflow:hidden;
-}
-.office::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background-image:
-    linear-gradient(30deg, rgba(148,163,184,.11) 1px, transparent 1px),
-    linear-gradient(150deg, rgba(148,163,184,.11) 1px, transparent 1px);
-  background-size:44px 26px;
-  mask-image:radial-gradient(ellipse at center, black 58%, transparent 98%);
-}
-.office-top{
-  position:relative;z-index:1;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin-bottom:18px;
-}
-.office-status{
-  display:inline-flex;align-items:center;gap:8px;
-  font-size:13px;font-weight:600;color:var(--ink);
-  background:var(--surface);padding:5px 12px;border-radius:999px;border:1px solid var(--line);
-}
-.status-pulse{width:8px;height:8px;border-radius:50%;background:var(--teal)}
-.office-summary{font-size:13px;color:var(--soft)}
+/* leader + speech */
+.leader{position:absolute;left:50%;top:102px;transform:translateX(-50%);width:118px;text-align:center;z-index:5}
+.leader .bot-svg{width:118px;height:auto;filter:drop-shadow(0 8px 10px rgba(38,48,59,.16))}
+.bubble{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%) scale(.96);
+  width:max-content;max-width:340px;background:#fff;border:2px solid var(--ink);border-radius:18px;
+  padding:12px 18px;font-weight:700;font-size:17px;line-height:1.5;text-align:center;
+  box-shadow:4px 4px 0 rgba(38,48,59,.9);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
+.bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;background:#fff;
+  border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.modes{position:absolute;left:50%;top:244px;transform:translateX(-50%);display:flex;gap:12px;z-index:6;
+  opacity:0;pointer-events:none;transition:opacity .3s}
+.modes.show{opacity:1;pointer-events:auto}
+.mode{border:2px solid var(--ink);background:#fff;border-radius:16px;padding:10px 22px;font-weight:800;font-size:17px;
+  box-shadow:0 4px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .12s}
+.mode small{display:block;font-weight:500;font-size:12.5px;color:var(--soft)}
+.mode:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink)}
+.mode:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.mode[aria-pressed="true"]{background:var(--main);color:#fff}
+.mode[aria-pressed="true"] small{color:#ffe3cf}
 
-.desks{
-  position:relative;z-index:1;
-  display:grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
-  gap:14px;
-  min-height:238px;
-  align-items:end;
-}
-.seat{
-  position:relative;
-  display:flex;flex-direction:column;align-items:center;
-  padding:14px 10px 14px;
-  border-radius:18px;
-  background:rgba(248,250,252,.92);
-  border:1px solid var(--line);
-  transition:transform .2s,border-color .2s,box-shadow .2s;
-}
-.seat.occupied{
-  background:#fff;
-  border-color:var(--line-strong);
-  box-shadow:0 10px 24px -16px rgba(17,24,39,.25);
-  animation:walkIn .48s cubic-bezier(.22,1,.36,1) both;
-}
-.seat.empty{
-  border-style:dashed;
-  border-color:var(--line);
-  background:rgba(244,246,250,.55);
-  justify-content:center;
-  min-height:218px;
-  color:var(--muted);
-  font-size:12px;
-}
-.empty-desk-icon{width:46px;height:34px;opacity:.45;margin-bottom:8px}
+/* employees */
+.seat{position:absolute;width:150px;transform:translateX(-50%);text-align:center;z-index:4;
+  opacity:0;pointer-events:none}
+.seat .badge{display:inline-block;background:#fff;border:1.5px solid var(--ink);border-radius:12px;
+  padding:3px 10px;font-size:13px;font-weight:700;line-height:1.45;box-shadow:2.5px 2.5px 0 rgba(38,48,59,.85);
+  position:relative;z-index:3;white-space:nowrap}
+.seat .badge .tier{color:var(--main-dark)}
+.seat .badge .skill{display:block;font-weight:500;color:var(--soft);font-size:12px}
+.seat .figure{position:relative;margin-top:2px}
+.seat .bot-svg{width:84px;height:auto;position:relative;z-index:2}
+.seat .desk{position:relative;z-index:3;margin:-24px auto 0;width:132px;height:44px;border-radius:10px 10px 6px 6px;
+  background:#fff;border:2px solid var(--ink);box-shadow:0 5px 0 rgba(38,48,59,.18)}
+.seat .desk::before{ /* monitor */
+  content:"";position:absolute;left:12px;top:-20px;width:36px;height:25px;
+  border-radius:5px;background:var(--blue-soft);border:3px solid var(--ink)}
+.seat .desk::after{content:"";position:absolute;left:14px;right:14px;bottom:8px;height:5px;border-radius:3px;background:var(--line)}
+.seat.walk{opacity:1;transition:opacity .25s}
+.seat .figure{transform:translateX(46vw)}
+.seat.walk .figure{transform:translateX(0);transition:transform .95s cubic-bezier(.3,.7,.3,1)}
+.seat.walk .bot-svg{animation:bob .32s ease-in-out 3}
+@keyframes bob{50%{transform:translateY(-7px) rotate(-2deg)}}
+.seat .badge{opacity:0;transform:translateY(6px)}
+.seat.walk .badge{opacity:1;transform:none;transition:opacity .35s .75s,transform .35s .75s}
+.seat .desk{opacity:0}
+.seat.walk .desk{opacity:1;transition:opacity .3s .7s}
+.empty-note{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);color:#b98a5f;font-size:14.5px;
+  font-weight:600;white-space:nowrap;transition:opacity .3s}
+.demo-foot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px}
+.status{font-weight:600}
+.replay{margin-left:auto;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 18px;font-weight:600;font-size:14.5px}
+.replay:hover{border-color:var(--main);color:var(--main-dark)}
+.disclaimer{font-size:13.5px;color:var(--soft)}
 
-/* 头顶工牌 */
-.badge{
-  width:100%;
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:8px 9px;
-  text-align:center;
-  margin-bottom:10px;
-}
-.badge-role{
-  display:flex;align-items:center;justify-content:center;gap:6px;
-  font-size:14px;font-weight:700;color:var(--ink);
-}
-.tier-pill{
-  font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;
-}
-.tier-high{background:var(--primary-soft);color:var(--primary)}
-.tier-mid{background:var(--amber-soft);color:#b45309}
-.tier-ext{background:#e2e8f0;color:#334155}
-.ex-size{font-size:11px;font-weight:700;opacity:.72;margin-right:6px}
-.tier-low{background:var(--teal-soft);color:#0f766e}
-.badge-skill{
-  margin-top:4px;font-size:12px;color:var(--soft);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
+/* ---------- sections ---------- */
+section{padding-block:84px 8px}
+.sec-head{max-width:44em}
+.sec-head .kicker{color:var(--main-dark);font-weight:800;font-size:14px;letter-spacing:.06em}
+h2{font-size:clamp(27px,3.4vw,40px);line-height:1.3;font-weight:800;margin-top:8px}
+.sec-head p{margin-top:12px;color:var(--soft);font-size:17.5px}
 
-.bot-figure{
-  width:84px;height:84px;display:block;
-}
-.desk-unit{
-  width:92%;margin-top:-8px;display:flex;flex-direction:column;align-items:center;
-}
-.desk-laptop{
-  width:38px;height:20px;margin-bottom:-2px;position:relative;z-index:2;
-}
-.desk-slab{
-  width:100%;height:14px;
-  border-radius:8px;
-  background:linear-gradient(180deg,#e2e8f0 0%,#cbd5e1 100%);
-  border-top:2px solid #f8fafc;
-  box-shadow:0 8px 14px -8px rgba(15,23,42,.42);
-}
-.seat-note{margin-top:8px;font-size:12px;color:var(--muted);text-align:center;line-height:1.35}
+.crew{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:40px}
+.member{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:22px 18px 18px;
+  text-align:center;transition:transform .18s,box-shadow .18s}
+.member:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.member .bot-svg{width:104px;height:auto}
+.member h3{font-size:18px;margin-top:10px}
+.member .does{color:var(--soft);font-size:14.5px;line-height:1.6;min-height:3.2em}
+.member .tags{margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.member .tags span{background:var(--main-soft);border-radius:8px;padding:3px 8px;font-weight:600}
+.member .tags span:last-child{background:var(--blue-soft)}
+.note{margin-top:22px;background:var(--yellow-soft);border-radius:16px;padding:16px 22px;font-size:15.5px}
+.note b{color:var(--main-dark)}
 
-.stage-foot{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin-top:12px;padding:0 4px;font-size:12px;color:var(--muted);
-}
+.ask-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
+.ask{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:28px}
+.ask h3{font-size:20px}
+.ask p{color:var(--soft);margin-top:8px}
+.mode-row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.mode-row span{border:2px solid var(--ink);border-radius:14px;padding:8px 20px;font-weight:800;background:#fff}
+.mode-row span:first-child{background:var(--main);color:#fff;border-color:var(--main)}
+.ask .quota{font-size:34px;font-weight:800;color:var(--main-dark);line-height:1.2}
 
-@keyframes walkIn{
-  0%{opacity:0;transform:translateY(22px) scale(.92)}
-  65%{opacity:1;transform:translateY(-4px) scale(1.01)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
+.ext-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:40px}
+.ext{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:28px;position:relative;overflow:hidden}
+.ext::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:var(--blue)}
+.ext.muse::before{background:var(--yellow)}
+.ext .top{display:flex;align-items:center;gap:16px}
+.ext .bot-svg{width:84px;height:auto;flex:none}
+.ext h3{font-size:21px;line-height:1.35}
+.ext h3 small{display:block;font-size:13px;color:var(--main-dark);font-weight:700}
+.ext p{color:var(--soft);margin-top:14px}
+.ext p strong{color:var(--ink)}
+.ext .limits{margin-top:14px;border-top:1.5px dashed var(--line);padding-top:14px;font-size:14.5px;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px}
+.stat{background:var(--blue-soft);border-radius:var(--radius);padding:22px;text-align:center}
+.stat dd{font-size:32px;font-weight:800;line-height:1.25}
+.stat dt{color:var(--soft);font-size:14px}
+.stats-cap{margin-top:34px;font-weight:800;font-size:15px;color:var(--soft)}
 
-/* 通用板块 */
-section{padding:72px 0}
-.sec-alt{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.sec-head{max-width:620px;margin-bottom:36px}
-.sec-kicker{font-size:13px;font-weight:700;color:var(--primary);margin-bottom:8px;letter-spacing:.02em}
-h2{font-size:clamp(26px,3.2vw,36px);line-height:1.22;letter-spacing:-.025em;font-weight:700}
-.sec-desc{margin-top:10px;font-size:16px;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px;list-style:none}
+.steps li{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:26px;position:relative}
+.steps .num{width:42px;height:42px;border-radius:50%;background:var(--main);color:#fff;font-weight:800;font-size:19px;
+  display:grid;place-items:center}
+.steps h3{font-size:19px;margin-top:16px}
+.steps p{color:var(--soft);margin-top:6px;font-size:15.5px}
+.enroll{margin-top:16px;background:var(--ink);color:#fff;border-radius:var(--radius);padding:28px}
+.enroll .label{font-size:15px;color:#c8d2db}
+.enroll .label + .label{margin-top:4px}
+.prompt{display:flex;gap:14px;margin-top:16px;align-items:stretch}
+.prompt code{flex:1;background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.35);border-radius:14px;
+  padding:16px 20px;font:inherit;font-size:16px;line-height:1.7;overflow-wrap:anywhere}
+.copy{flex:none;border:0;border-radius:14px;background:var(--main);color:#fff;font-weight:800;font-size:16px;padding:0 30px}
+.copy:hover{background:var(--main-dark)}
 
-/* 1. 员工工种卡 */
-.roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-.role-card{
-  background:#fff;border:1px solid var(--line);border-radius:18px;
-  padding:18px 16px;display:flex;flex-direction:column;gap:10px;
-}
-.role-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.role-card-body{display:flex;flex-direction:column;gap:8px;flex:1}
-.role-mini{width:52px;height:52px}
-.role-card h3{font-size:17px;font-weight:700}
-.role-card p{font-size:14px;color:var(--soft);line-height:1.5}
-.role-meta{
-  margin-top:auto;padding-top:10px;border-top:1px solid var(--line);
-  font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;
-}
-.role-meta strong{color:var(--ink);font-weight:600}
-.evidence-note{
-  margin-top:18px;font-size:14px;color:var(--soft);
-  display:flex;align-items:center;gap:8px;
-}
+footer{margin-top:84px;background:var(--main-soft)}
+.foot-in{padding-block:56px 64px;display:flex;justify-content:space-between;align-items:center;gap:36px;flex-wrap:wrap}
+.foot-in h2{margin:0}
+.foot-in p{color:var(--soft);margin-top:10px;max-width:34em}
+.foot-in a{text-underline-offset:.25em}
+.btn{display:inline-block;background:var(--main);color:#fff;text-decoration:none;font-weight:800;
+  padding:15px 34px;border-radius:999px;box-shadow:0 5px 0 var(--main-dark);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--main-dark)}
 
-/* 2. 先问你再组队 */
-.ask-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:center}
-.chat-card{
-  background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;
-  box-shadow:var(--shadow);
+/* ---------- responsive ---------- */
+@media (max-width:1020px){
+  .crew{grid-template-columns:repeat(3,1fr)}
+  .crew .member:nth-child(4),.crew .member:nth-child(5){grid-column:span 1}
 }
-.chat-header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.chat-header img,.chat-header svg{width:38px;height:38px}
-.chat-header strong{font-size:15px}
-.chat-header span{display:block;font-size:12px;color:var(--muted)}
-.q-list{list-style:none;display:grid;gap:10px}
-.q-list li{
-  display:flex;align-items:baseline;gap:10px;
-  background:var(--surface);border:1px solid var(--line);border-radius:12px;
-  padding:10px 14px;font-size:14px;color:var(--ink);
-}
-.q-num{
-  width:22px;height:22px;border-radius:999px;flex:none;
-  display:inline-grid;place-items:center;
-  background:var(--primary);color:#fff;font-size:12px;font-weight:700;
-}
-.rules-stack{display:grid;gap:14px}
-.rule-box{
-  background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;
-}
-.rule-box h3{font-size:16px;font-weight:700;margin-bottom:4px}
-.rule-box p{font-size:14px;color:var(--soft)}
-
-/* 3. 外援 Dot & Muse */
-.ext-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.ext-card{
-  background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px;
-  display:flex;flex-direction:column;gap:14px;
-}
-.ext-head{display:flex;align-items:center;gap:14px}
-.ext-avatar{width:60px;height:60px;flex:none}
-.ext-head h3{font-size:20px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.exp-tag{
-  font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;
-  background:var(--surface);color:var(--soft);border:1px solid var(--line);
-}
-.ext-card p{font-size:15px;color:var(--ink)}
-.ext-limit{
-  margin-top:auto;padding:12px 14px;border-radius:12px;
-  background:var(--surface);border-left:3px solid var(--line-strong);
-  font-size:13.5px;color:var(--soft);line-height:1.6;
-}
-.metrics{
-  margin-top:20px;
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
-}
-.metric{
-  background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;
-}
-.metric dd{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--primary)}
-.metric dt{margin-top:4px;font-size:13.5px;color:var(--soft)}
-
-/* 4. 三步开始 + 复制按钮 */
-.steps-grid{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
-.step-card{
-  background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;
-}
-.step-num{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:28px;height:28px;border-radius:999px;
-  background:var(--primary-soft);color:var(--primary);font-weight:700;font-size:13px;
-  margin-bottom:12px;
-}
-.step-card h3{font-size:17px;font-weight:700;margin-bottom:6px}
-.step-card p{font-size:14px;color:var(--soft)}
-
-.enroll-card{
-  background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px;
-}
-.enroll-note{font-size:14px;color:var(--soft);margin-bottom:12px}
-.prompt-box{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch;
-  background:#fff;border:1px solid var(--line-strong);border-radius:16px;padding:10px;
-}
-.prompt-box code{
-  font:inherit;font-size:15px;line-height:1.7;color:var(--ink);
-  padding:8px 10px;overflow-wrap:anywhere;
-}
-.copy-btn{
-  border:0;border-radius:12px;padding:12px 22px;min-width:124px;
-  background:var(--primary);color:#fff;font-weight:600;font-size:15px;
-  transition:background .15s;
-}
-.copy-btn:hover{background:var(--primary-hover)}
-
-/* 页脚 */
-footer{padding:48px 0 60px;border-top:1px solid var(--line)}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.foot h2{font-size:24px}
-.foot p{margin-top:6px;font-size:14px;color:var(--soft)}
-.foot p a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
-.gh-btn{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:12px 22px;border-radius:999px;
-  background:var(--ink);color:#fff;font-weight:600;font-size:14px;
-}
-.gh-btn:hover{background:#1f2937}
-
-/* 响应式 */
-@media (max-width:960px){
-  .desks{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ask-grid,.ext-grid{grid-template-columns:minmax(0,1fr)}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .steps-grid{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:640px){
-  .wrap{padding-inline:16px}
-  .nav-links a:not(.nav-cta){display:none}
-  .hero{padding:16px 0 48px}
-  .hero-head{margin-bottom:20px}
-  .hero-sub{font-size:15px}
-  .stage{padding:14px;border-radius:20px}
-  .input-row{flex-direction:column;align-items:stretch}
-  .input-box{align-items:flex-start}
-  .input-dot{margin-top:9px}
-  .input-text{white-space:normal}
-  .run-btn{width:100%}
-  .lead-bar{align-items:flex-start;padding:12px}
-  .lead-avatar{width:40px;height:40px}
-  .mode-wrap{width:100%}
-  .mode-group{width:100%;justify-content:space-between}
-  .mode-btn{flex:1;padding:6px 8px}
-  .office{padding:16px 12px}
-  .desks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:0}
-  .seat{padding:10px 8px}
-  .seat.empty{display:none}
-  .bot-figure{width:68px;height:68px}
-  .badge{padding:6px}
-  .badge-role{font-size:13px}
-  section{padding:52px 0}
-  .roster{grid-template-columns:minmax(0,1fr);gap:10px}
-  .role-card{flex-direction:row;align-items:center;padding:14px;gap:14px}
-  .role-card-top{flex-direction:column;align-items:center;gap:6px;flex:none}
-  .role-card-body{flex:1;min-width:0}
-  .role-meta{margin-top:8px;padding-top:8px}
-  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .metric{padding:14px}
-  .metric dd{font-size:24px}
-  .enroll-card{padding:16px}
-  .prompt-box{grid-template-columns:minmax(0,1fr);gap:10px}
-  .prompt-box code{font-size:14.5px;padding:6px 4px;word-break:break-all}
-  .copy-btn{width:100%}
+@media (max-width:720px){
+  .wrap{padding-inline:18px}
+  nav .links{gap:16px} nav .links a:not(.gh){display:none}
+  .hero{padding-top:14px}
+  .lead{font-size:16.5px}
+  .taskbar{padding:14px 16px}.taskbar .say{font-size:16.5px}
+  .office{border-radius:22px}
+  .chip small{margin-right:4px}
+  .seat .badge .pre{display:none}
+  .door{top:200px;height:170px;width:9px}
+  .win{width:86px;height:64px;top:22px}
+  .clock{display:none}
+  .leader{top:90px;width:96px}.leader .bot-svg{width:84px}
+  .bubble{max-width:250px;font-size:15.5px;padding:10px 14px}
+  .modes{top:226px;gap:8px}
+  .mode{padding:8px 15px;font-size:16px}
+  .seat{width:112px}
+  .seat .bot-svg{width:58px}
+  .seat .desk{width:100px;height:36px;margin-top:-17px}
+  .seat .desk::before{width:28px;height:20px;top:-17px;left:8px}
+  .seat .badge{font-size:12px;padding:2px 7px}
+  .seat .badge .skill{font-size:11px}
+  .plant{display:none}
+  section{padding-block:60px 4px}
+  .crew{grid-template-columns:repeat(2,1fr)}
+  .member .does{min-height:0}
+  .ask-grid,.ext-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:1fr}
+  .prompt{flex-direction:column}
+  .copy{padding:14px}
+  .replay{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .seat.occupied{animation:none}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .seat .figure{transform:none}
+  .taskbar .cursor{display:none}
 }
 </style>
 </head>
 <body>
-
-<!-- 共享 SVG 形象定义（原创同一家族小人） -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <!-- 领导 bot：主色钴蓝 + 指挥帽与徽章 -->
-    <g id="bot-lead">
-      <ellipse cx="48" cy="86" rx="26" ry="6" fill="#cbd5e1" opacity=".55"/>
-      <rect x="26" y="56" width="44" height="26" rx="13" fill="#2563eb"/>
-      <path d="M44 58l4 10 4-10z" fill="#bfdbfe"/>
-      <rect x="20" y="20" width="56" height="40" rx="16" fill="#2563eb"/>
-      <rect x="27" y="28" width="42" height="22" rx="10" fill="#ffffff"/>
-      <circle cx="40" cy="39" r="3.5" fill="#111827"/>
-      <circle cx="56" cy="39" r="3.5" fill="#111827"/>
-      <path d="M44 45q4 3 8 0" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round"/>
-      <!-- 指挥帽 -->
-      <path d="M30 21c2-9 10-13 18-13s16 4 18 13z" fill="#1e40af"/>
-      <rect x="26" y="18" width="44" height="5" rx="2.5" fill="#1d4ed8"/>
-      <circle cx="48" cy="14" r="3" fill="#fbbf24"/>
-    </g>
-
-    <!-- 主力开发：暖琥珀 + 圆眼镜与耳机 -->
-    <g id="bot-dev">
-      <ellipse cx="48" cy="86" rx="26" ry="6" fill="#cbd5e1" opacity=".55"/>
-      <rect x="26" y="56" width="44" height="26" rx="13" fill="#d97706"/>
-      <rect x="38" y="64" width="20" height="10" rx="4" fill="#fef3c7"/>
-      <path d="M43 69l3-2.5M43 69l3 2.5M53 69l-3-2.5M53 69l-3 2.5" stroke="#b45309" stroke-width="1.6" stroke-linecap="round"/>
-      <rect x="20" y="20" width="56" height="40" rx="16" fill="#d97706"/>
-      <!-- 耳机 -->
-      <rect x="14" y="30" width="6" height="18" rx="3" fill="#92400e"/>
-      <rect x="76" y="30" width="6" height="18" rx="3" fill="#92400e"/>
-      <path d="M24 22c5-10 43-10 48 0" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>
-      <rect x="27" y="28" width="42" height="22" rx="10" fill="#ffffff"/>
-      <circle cx="39.5" cy="39" r="5.5" fill="none" stroke="#111827" stroke-width="2"/>
-      <circle cx="56.5" cy="39" r="5.5" fill="none" stroke="#111827" stroke-width="2"/>
-      <line x1="45" y1="39" x2="51" y2="39" stroke="#111827" stroke-width="2"/>
-      <circle cx="39.5" cy="39" r="2" fill="#111827"/>
-      <circle cx="56.5" cy="39" r="2" fill="#111827"/>
-    </g>
-
-    <!-- 页面：暖金橙 + 贝雷帽与画笔 -->
-    <g id="bot-ui">
-      <ellipse cx="48" cy="86" rx="26" ry="6" fill="#cbd5e1" opacity=".55"/>
-      <rect x="26" y="56" width="44" height="26" rx="13" fill="#f59e0b"/>
-      <circle cx="48" cy="69" r="6" fill="#fffbeb"/>
-      <circle cx="46" cy="68" r="1.5" fill="#2563eb"/>
-      <circle cx="50.5" cy="67.5" r="1.5" fill="#0d9488"/>
-      <circle cx="48.5" cy="71.5" r="1.5" fill="#d97706"/>
-      <rect x="20" y="20" width="56" height="40" rx="16" fill="#f59e0b"/>
-      <!-- 贝雷帽 -->
-      <path d="M26 22c-2-10 18-16 36-10 6 2 8 7 6 10z" fill="#b45309"/>
-      <circle cx="50" cy="9" r="2.5" fill="#b45309"/>
-      <rect x="27" y="28" width="42" height="22" rx="10" fill="#ffffff"/>
-      <circle cx="40" cy="38.5" r="3.3" fill="#111827"/>
-      <circle cx="56" cy="38.5" r="3.3" fill="#111827"/>
-      <path d="M44 45q4 2.5 8 0" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
-    </g>
-
-    <!-- 审查：青绿 Teal + 单片放大镜与盾牌 -->
-    <g id="bot-review">
-      <ellipse cx="48" cy="86" rx="26" ry="6" fill="#cbd5e1" opacity=".55"/>
-      <rect x="26" y="56" width="44" height="26" rx="13" fill="#0d9488"/>
-      <path d="M48 61l8 3v6c0 4-3.5 7-8 9-4.5-2-8-5-8-9v-6z" fill="#ccfbf1"/>
-      <rect x="20" y="20" width="56" height="40" rx="16" fill="#0d9488"/>
-      <line x1="48" y1="12" x2="48" y2="20" stroke="#0f766e" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="48" cy="10" r="3.5" fill="#0f766e"/>
-      <rect x="27" y="28" width="42" height="22" rx="10" fill="#ffffff"/>
-      <circle cx="39.5" cy="39" r="3.2" fill="#111827"/>
-      <circle cx="56.5" cy="39" r="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.2"/>
-      <circle cx="56.5" cy="39" r="2.2" fill="#111827"/>
-      <line x1="61" y1="43.5" x2="65.5" y2="48" stroke="#0f766e" stroke-width="2.4" stroke-linecap="round"/>
-    </g>
-
-    <!-- 测试：深天青 + 勾选安全帽 -->
-    <g id="bot-qa">
-      <ellipse cx="48" cy="86" rx="26" ry="6" fill="#cbd5e1" opacity=".55"/>
-      <rect x="26" y="56" width="44" height="26" rx="13" fill="#0284c7"/>
-      <path d="M41 69l5 5 10-10" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <rect x="20" y="20" width="56" height="40" rx="16" fill="#0284c7"/>
-      <!-- 安全帽 -->
-      <path d="M26 22c2-11 10-15 22-15s20 4 22 15z" fill="#0369a1"/>
-      <rect x="22" y="20" width="52" height="4" rx="2" fill="#075985"/>
-      <rect x="27" y="28" width="42" height="22" rx="10" fill="#ffffff"/>
-      <rect x="36" y="36" width="6" height="6" rx="3" fill="#111827"/>
-      <rect x="54" y="36" width="6" height="6" rx="3" fill="#111827"/>
-      <path d="M44 45.5h8" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/>
-    </g>
-
-    <!-- 外援 GPT Dot：冷岩灰 + 虚线外援环 + 双天线 -->
-    <g id="bot-dot">
-      <circle cx="48" cy="48" r="42" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5"/>
-      <rect x="27" y="56" width="42" height="24" rx="12" fill="#475569"/>
-      <circle cx="48" cy="68" r="5" fill="#e2e8f0"/>
-      <rect x="22" y="22" width="52" height="38" rx="15" fill="#475569"/>
-      <line x1="38" y1="13" x2="41" y2="22" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
-      <line x1="58" y1="13" x2="55" y2="22" stroke="#475569" stroke-width="2.8" stroke-linecap="round"/>
-      <circle cx="38" cy="12" r="3" fill="#2563eb"/>
-      <circle cx="58" cy="12" r="3" fill="#2563eb"/>
-      <rect x="29" y="30" width="38" height="20" rx="9" fill="#ffffff"/>
-      <circle cx="41" cy="40" r="3.2" fill="#111827"/>
-      <circle cx="55" cy="40" r="3.2" fill="#111827"/>
-    </g>
-
-    <!-- 外援 Muse：暖岩灰 + 虚线外援环 + 收件文件夹 -->
-    <g id="bot-muse">
-      <circle cx="48" cy="48" r="42" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5"/>
-      <rect x="27" y="56" width="42" height="24" rx="12" fill="#64748b"/>
-      <rect x="37" y="63" width="22" height="12" rx="3" fill="#f1f5f9"/>
-      <path d="M37 66h9l2-3h11" fill="none" stroke="#475569" stroke-width="1.5"/>
-      <rect x="22" y="22" width="52" height="38" rx="15" fill="#64748b"/>
-      <rect x="40" y="13" width="16" height="9" rx="4" fill="#0d9488"/>
-      <rect x="29" y="30" width="38" height="20" rx="9" fill="#ffffff"/>
-      <path d="M37 40q3-4 6 0M53 40q3-4 6 0" fill="none" stroke="#111827" stroke-width="2.6" stroke-linecap="round"/>
-    </g>
-  </defs>
-</svg>
-
 <header class="wrap">
-  <nav class="nav">
-    <a class="brand" href="#">
-      <svg class="brand-mark" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-lead"/></svg>
-      <span>BotSchool</span>
-    </a>
-    <div class="nav-links">
-      <a href="#roles">岗位与模型</a>
-      <a href="#ask">先问再组队</a>
-      <a href="#ext">接 Dot 和 Muse</a>
-      <a href="#enroll">开始入学</a>
-      <a class="nav-cta" href="https://github.com/shiyimingcqu/botschool">GitHub</a>
-    </div>
+  <nav>
+    <a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.500" y="13" width="5" height="9" rx="2.500" fill="#e86a17"/><rect x="25.500" y="13" width="5" height="9" rx="2.500" fill="#e86a17"/><rect x="4" y="7" width="24" height="21" rx="9" fill="#fff" stroke="#b9c4cf"/><rect x="7" y="12" width="18" height="12" rx="6" fill="#26303b"/><rect x="11" y="15.500" width="2.600" height="4.500" rx="1.300" fill="#ffd9b0"/><rect x="18.400" y="15.500" width="2.600" height="4.500" rx="1.300" fill="#ffd9b0"/><path d="M16 1 28 5.500 16 10 4 5.500Z" fill="#354252"/></svg>BotSchool</a>
+    <div class="links"><a href="#crew">团队</a><a href="#dot">接入 Dot 和 Muse</a><a class="gh" href="https://github.com/shiyimingcqu/botschool">GitHub</a></div>
   </nav>
+
+  <div class="hero">
+    <span class="eyebrow">免费开源 · 第一版</span>
+    <h1>让你的 bot 学会<span class="hl">开公司</span></h1>
+    <p class="lead">你说一句话，领导 bot 组好专业团队，给每个员工配好模型、工具和 skill，替你管到交活。大事才来找你点头。</p>
+  </div>
+
+  <!-- 首屏演示 -->
+  <div class="demo" id="demo">
+    <div class="taskbar" role="group" aria-label="你给领导 bot 的一句话">
+      <span class="who" aria-hidden="true">你</span>
+      <p class="say"><span id="taskText">给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板</span><span class="cursor" aria-hidden="true"></span></p>
+    </div>
+    <div class="examples" role="group" aria-label="换一件活试试">
+      <span class="hint">换一件活：</span>
+      <button class="chip" type="button" data-task="chain" aria-pressed="true"><small>大型</small>连锁门店管理系统</button>
+      <button class="chip" type="button" data-task="shop" aria-pressed="false"><small>大型</small>跨境电商平台</button>
+      <button class="chip" type="button" data-task="launch" aria-pressed="false"><small>中型</small>新品上市</button>
+      <button class="chip" type="button" data-task="refund" aria-pressed="false"><small>小型</small>退款算错了</button>
+    </div>
+
+    <div class="office" id="office" role="img"
+      aria-label="演示画面：领导 bot 先问你要快、平衡还是省，然后员工一个个走进办公室坐下，头顶工牌写着岗位、模型档次和配的 skill。">
+      <div class="win a" aria-hidden="true"></div>
+      <div class="win b" aria-hidden="true"></div>
+      <div class="clock" aria-hidden="true"></div>
+      <svg class="plant p1" viewBox="0 0 54 70" aria-hidden="true"><path d="M27 44C27 30 18 22 8 20c1 12 8 20 19 24Zm0 0c0-16 7-26 18-30 0 14-6 25-18 30Zm0 2V26" fill="none" stroke="#2f7de1" stroke-width="4" stroke-linecap="round"/><path d="M14 46h26l-3 20H17Z" fill="#e86a17"/></svg>
+      <svg class="plant p2" viewBox="0 0 54 70" aria-hidden="true"><path d="M27 44C27 30 18 22 8 20c1 12 8 20 19 24Zm0 0c0-16 7-26 18-30 0 14-6 25-18 30Zm0 2V26" fill="none" stroke="#2f7de1" stroke-width="4" stroke-linecap="round"/><path d="M14 46h26l-3 20H17Z" fill="#f2b705"/></svg>
+      <div class="door" aria-hidden="true"></div>
+
+      <div class="leader" id="leader">
+        <div class="bubble" id="bubble">要快、平衡，还是省？</div>
+        <span id="leaderBot"></span>
+      </div>
+      <div class="modes" id="modes" role="group" aria-label="选一种做法">
+        <button class="mode" type="button" data-mode="fast" aria-pressed="false">快<small>人多，并行开工</small></button>
+        <button class="mode" type="button" data-mode="balance" aria-pressed="false">平衡<small>够用，不浪费</small></button>
+        <button class="mode" type="button" data-mode="save" aria-pressed="false">省<small>人少，慢慢来</small></button>
+      </div>
+      <div id="seats"></div>
+      <p class="empty-note" id="emptyNote">办公室还空着，等你一句话</p>
+    </div>
+
+    <div class="demo-foot">
+      <p class="status" id="status" aria-live="polite">领导 bot 正在看这件活…</p>
+      <p class="disclaimer">示意动画，不是真的在运行。人数和岗位是举例，实际按你的任务和额度定。</p>
+      <button class="replay" id="replay" type="button">再演一遍</button>
+    </div>
+  </div>
 </header>
 
 <main>
-  <!-- 首屏：标题 + 互动小办公室演示 -->
-  <section class="hero">
+  <!-- 1 每个员工配好模型和 skill -->
+  <section id="crew">
     <div class="wrap">
-      <div class="hero-head">
-        <span class="pill-tag">教领导 bot 带团队的开源学校</span>
-        <h1>一句话，来一支专业团队</h1>
-        <p class="hero-sub">先问你要快还是省、额度够不够，你点头后，员工各就各位。</p>
+      <div class="sec-head">
+        <p class="kicker">组队</p>
+        <h2>每个员工，配好模型和 skill</h2>
+        <p>领导 bot 先看你接了哪些模型，再把几个人、谁干什么、用什么模型、装哪些 skill 一次列清楚。你批准了才开工。</p>
       </div>
-
-      <div class="stage" aria-label="互动组队演示">
-        <div class="composer">
-          <div class="input-row">
-            <div class="input-box" role="status" aria-live="polite">
-              <span class="input-dot" aria-hidden="true"></span>
-              <span class="input-text" id="task-text">“给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板”</span>
-            </div>
-            <button class="run-btn" id="replay-btn" type="button">重新组队</button>
-          </div>
-          <div class="examples" role="group" aria-label="任务示例">
-            <span class="examples-label">点一个试试：</span>
-            <button class="ex-btn active" type="button" data-task="chain"><span class="ex-size">大型</span>连锁门店管理系统</button>
-            <button class="ex-btn" type="button" data-task="shop"><span class="ex-size">大型</span>跨境电商平台</button>
-            <button class="ex-btn" type="button" data-task="launch"><span class="ex-size">中型</span>新品上市</button>
-            <button class="ex-btn" type="button" data-task="refund"><span class="ex-size">小型</span>退款算错了</button>
-          </div>
-        </div>
-
-        <div class="lead-bar">
-          <svg class="lead-avatar" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-lead"/></svg>
-          <div class="lead-content">
-            <p class="lead-say" id="lead-say"><strong>领导 bot：</strong>额度已核对。这次要快、平衡，还是省？</p>
-            <div class="mode-wrap">
-              <span class="fixed-pill" id="fixed-pill">拆开也快不了 · 固定 2 人</span>
-              <div class="mode-group" id="mode-group" role="group" aria-label="组队方式">
-                <button class="mode-btn active" type="button" data-mode="fast">要快</button>
-                <button class="mode-btn" type="button" data-mode="balanced">平衡</button>
-                <button class="mode-btn" type="button" data-mode="save">要省</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="office">
-          <div class="office-top">
-            <span class="office-status"><span class="status-pulse" aria-hidden="true"></span><span id="office-count">已就位 9 位员工 + 1 位外援</span></span>
-            <span class="office-summary" id="office-summary">四块业务同时开工，查资料派给外援，写和查分开</span>
-          </div>
-          <div class="desks" id="desks"></div>
-        </div>
-
-        <div class="stage-foot">
-          <span>示意动画，不是真的在运行。人数和岗位是举例，实际按你的任务和额度定。</span>
-          <span>头顶工牌 = 岗位 · 模型档次 · 配的 skill</span>
-        </div>
-      </div>
+      <div class="crew" id="crewCards"></div>
+      <p class="note"><b>你批准了才开工。</b>上面是最常用的五种岗位，大项目会拆得更细，小活一两个人就够。岗位和模型选法来自一个真实项目的 107 件活。</p>
     </div>
   </section>
 
-  <!-- 1. 每个员工配好模型和 skill -->
-  <section id="roles" class="sec-alt">
+  <!-- 2 每次先问你 -->
+  <section>
     <div class="wrap">
       <div class="sec-head">
-        <p class="sec-kicker">按活配人</p>
-        <h2>每个员工配好模型和 skill</h2>
-        <p class="sec-desc">不按“谁最贵”乱配。出错代价高的用强模型，边界清楚的小活用便宜模型，写的人不验收自己的。</p>
-      </div>
-      <div class="roster">
-        <article class="role-card">
-          <div class="role-card-top">
-            <svg class="role-mini" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-lead"/></svg>
-            <span class="tier-pill tier-high">贵</span>
-          </div>
-          <div class="role-card-body">
-            <h3>领导</h3>
-            <p>拆任务、派活、最后验收，判断错了代价大。</p>
-            <div class="role-meta"><span>skill</span><strong>拆团队</strong></div>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-card-top">
-            <svg class="role-mini" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-dev"/></svg>
-            <span class="tier-pill tier-mid">中</span>
-          </div>
-          <div class="role-card-body">
-            <h3>主力开发</h3>
-            <p>核心规则、计算和数据，做法要自己定。</p>
-            <div class="role-meta"><span>skill</span><strong>按项目现写</strong></div>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-card-top">
-            <svg class="role-mini" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-ui"/></svg>
-            <span class="tier-pill tier-mid">中</span>
-          </div>
-          <div class="role-card-body">
-            <h3>页面</h3>
-            <p>负责界面和交互，能和后端同时开工。</p>
-            <div class="role-meta"><span>skill</span><strong>接口核对</strong></div>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-card-top">
-            <svg class="role-mini" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-review"/></svg>
-            <span class="tier-pill tier-high">贵</span>
-          </div>
-          <div class="role-card-body">
-            <h3>审查</h3>
-            <p>专找权限漏洞和算错的钱，只提不改，最好换一家。</p>
-            <div class="role-meta"><span>skill</span><strong>风险审查</strong></div>
-          </div>
-        </article>
-        <article class="role-card">
-          <div class="role-card-top">
-            <svg class="role-mini" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-qa"/></svg>
-            <span class="tier-pill tier-low">便宜</span>
-          </div>
-          <div class="role-card-body">
-            <h3>测试</h3>
-            <p>照真实流程走一遍，核对数字，便宜模型就够。</p>
-            <div class="role-meta"><span>skill</span><strong>数字核对</strong></div>
-          </div>
-        </article>
-      </div>
-      <p class="evidence-note">岗位和模型选法来自一个真实项目的 107 件活。</p>
-    </div>
-  </section>
-
-  <!-- 2. 每次都先问你 -->
-  <section id="ask">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="sec-kicker">先问再干</p>
-        <h2>每次都先问你：额度对不对，快还是省</h2>
-        <p class="sec-desc">每个要组队的新任务，领导 bot 先盘点你手上的模型和额度，再一次问清四件事。</p>
+        <p class="kicker">先问，再花</p>
+        <h2>每次都先问你：快还是省</h2>
+        <p>不先斩后奏。开工前，领导 bot 把选择交回你手里。</p>
       </div>
       <div class="ask-grid">
-        <div class="chat-card">
-          <div class="chat-header">
-            <svg viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-lead"/></svg>
-            <div>
-              <strong>领导 bot 发来的确认单</strong>
-              <span>你没回答之前，不定人数、不建 bot、不派活</span>
-            </div>
-          </div>
-          <ol class="q-list">
-            <li><span class="q-num">1</span><span>我查到的剩余额度是这么多，对吗？查不到的请你核一眼。</span></li>
-            <li><span class="q-num">2</span><span>这次要快、平衡，还是省？（附上建议和理由）</span></li>
-            <li><span class="q-num">3</span><span>做到什么程度算够？能展示 / 日常用 / 正式交付</span></li>
-            <li><span class="q-num">4</span><span>这些额度能用多少？有没有要留给别的项目的？</span></li>
-          </ol>
+        <div class="ask">
+          <h3>要快、平衡，还是省？</h3>
+          <p>快，就多来几个人并行；省，就少来人、串行做。拆不开的活，它会直说，不硬凑人。</p>
+          <div class="mode-row" aria-hidden="true"><span>快</span><span>平衡</span><span>省</span></div>
         </div>
-        <div class="rules-stack">
-          <div class="rule-box">
-            <h3>你批准了才开工</h3>
-            <p>几个人、谁干什么、用什么模型、装哪些 skill，一次列清楚给你看。</p>
-          </div>
-          <div class="rule-box">
-            <h3>大事一定找你点头</h3>
-            <p>建 bot、装 skill、花钱和删改真实数据，都要你同意。</p>
-          </div>
-          <div class="rule-box">
-            <h3>不硬拆凑人数</h3>
-            <p>一个人能一口气做完，或拆开也快不了的活，就不瞎加人排队。</p>
-          </div>
+        <div class="ask">
+          <h3>额度能用多少？</h3>
+          <p class="quota">你说了算</p>
+          <p>建 bot、装 skill、花钱和删数据，都要你同意。额度对不对，先对完再开工。</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 3. 接上 GPT Dot 和 Muse -->
-  <section id="ext" class="sec-alt">
+  <!-- 3 Dot + Muse -->
+  <section id="dot">
     <div class="wrap">
       <div class="sec-head">
-        <p class="sec-kicker">可选外援</p>
+        <p class="kicker">外援</p>
         <h2>接上 GPT Dot 和 Muse，多两份额度</h2>
-        <p class="sec-desc">外援各用各的额度，不占你 Codex 的。查资料、比方案、审稿都派给它们，结果自动带回来。</p>
+        <p>外援各用各的额度，不占你 Codex 的。查资料、比方案、审稿都派给它们，结果自动带回来。</p>
       </div>
       <div class="ext-grid">
-        <article class="ext-card">
-          <div class="ext-head">
-            <svg class="ext-avatar" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-dot"/></svg>
-            <div>
-              <h3>ChatGPT Dot <span class="exp-tag">实验功能，已实测</span></h3>
-            </div>
-          </div>
+        <article class="ext">
+          <div class="top"><span data-bot="dot"></span>
+            <h3>ChatGPT Dot<small>实验功能，已实测</small></h3></div>
           <p><strong>一次派 6 个 GPT-6.2 Astra 子代理干活，走 Dot 单独的额度，不占你的 Codex 额度。</strong>每次问答都有记录，断开了也能按编号取回。</p>
-          <p class="ext-limit">需要能用 Dot 的 ChatGPT 账号，和一台装了 Orca 与 Codex 的 Windows 电脑。实测 6 个子代理干完一轮，Codex 额度读数没有变化。Dot 每天有上限，用完当天还能聊，等重置后再派新活。Plus 用户正在分批开通。</p>
+          <p class="limits">需要能用 Dot 的 ChatGPT 账号，和一台装了 Orca 与 Codex 的 Windows 电脑。实测 6 个子代理干完一轮，Codex 额度读数没有变化。Dot 每天有上限，用完当天还能聊，等重置后再派新活。Plus 用户正在分批开通。</p>
         </article>
-        <article class="ext-card">
-          <div class="ext-head">
-            <svg class="ext-avatar" viewBox="0 0 96 96" aria-hidden="true"><use href="#bot-muse"/></svg>
-            <div>
-              <h3>Meta Muse <span class="exp-tag">实验功能，已实测</span></h3>
-            </div>
-          </div>
+        <article class="ext muse">
+          <div class="top"><span data-bot="muse"></span>
+            <h3>Meta Muse<small>实验功能，已实测</small></h3></div>
           <p><strong>免费版就能干活，邀请好友最多能领 300 亿 token。</strong>用的是 Muse 自己的额度，不占你别家的。任务和结果走本机文件夹，不用服务器，不用交出密码。</p>
-          <p class="ext-limit">它自己来领活、自己交回。实测查三个平台的官方文档，12 句原文全部对得上。能自己做哪些事，由你先在 Muse 里说好。需要一台装了 Orca 与 Muse 桌面版的 Windows 电脑。邀请 1 位好友，双方各得 10 亿，最多算 30 位；规则以 Muse 里显示的为准。</p>
+          <p class="limits">它自己来领活、自己交回。实测查三个平台的官方文档，12 句原文全部对得上。能自己做哪些事，由你先在 Muse 里说好。需要一台装了 Orca 与 Muse 桌面版的 Windows 电脑。邀请 1 位好友，双方各得 10 亿，最多算 30 位；规则以 Muse 里显示的为准。</p>
         </article>
       </div>
-      <dl class="metrics" aria-label="Dot 实测数据">
-        <div class="metric"><dd>约 30 秒</dd><dt>Dot 短问答，一个来回</dt></div>
-        <div class="metric"><dd>55 秒</dd><dt>查官方手册里的三个数</dt></div>
-        <div class="metric"><dd>175 行</dd><dt>20 项对照长回答，完整取回</dt></div>
-        <div class="metric"><dd>6 个</dd><dt>一次派出的 Astra 子代理</dt></div>
+      <p class="stats-cap">Dot 实测</p>
+      <dl class="stats">
+        <div class="stat"><dd>约 30 秒</dd><dt>短问答，一个来回</dt></div>
+        <div class="stat"><dd>55 秒</dd><dt>查官方手册里的三个数</dt></div>
+        <div class="stat"><dd>175 行</dd><dt>20 项对照的长回答，完整取回</dt></div>
+        <div class="stat"><dd>6 个</dd><dt>一次派出的 Astra 子代理</dt></div>
       </dl>
     </div>
   </section>
 
-  <!-- 4. 三步开始 + 复制按钮 -->
-  <section id="enroll">
+  <!-- 4 三步开始 -->
+  <section>
     <div class="wrap">
       <div class="sec-head">
-        <p class="sec-kicker">三步开始</p>
-        <h2>把一句话发给你的领导 bot</h2>
+        <p class="kicker">开始</p>
+        <h2>三步，从入学到开工</h2>
       </div>
-      <ol class="steps-grid">
-        <li class="step-card">
-          <span class="step-num">1</span>
-          <h3>你发一句话</h3>
-          <p>它自己来上六节课，只在自己文件夹里写东西。</p>
-        </li>
-        <li class="step-card">
-          <span class="step-num">2</span>
-          <h3>做一件真活毕业</h3>
-          <p>带走岗位库、模型选法和 skill，做成一件真活、你验收过才算毕业。</p>
-        </li>
-        <li class="step-card">
-          <span class="step-num">3</span>
-          <h3>给它真实任务</h3>
-          <p>它先问额度再出方案，你批准后开工。</p>
-        </li>
+      <ol class="steps">
+        <li><span class="num">1</span><h3>你发一句话</h3>
+          <p>领导 bot 自己来上六节课，只在它自己的文件夹里写东西。</p></li>
+        <li><span class="num">2</span><h3>它带着本事毕业</h3>
+          <p>带走岗位库、模型选法和工种 skill。学完先汇报，做成一件真活、你验收过才算毕业。</p></li>
+        <li><span class="num">3</span><h3>你给它任务</h3>
+          <p>它交出团队方案，你点头，它开工。</p></li>
       </ol>
-      <div class="enroll-card">
-        <p class="enroll-note">要用能读网页、能在自己文件夹里写文件的 bot。目前只在 Orca 上试过一部分，其他平台还没试。</p>
-        <div class="prompt-box">
+      <div class="enroll">
+        <p class="label">把这句话发给你的领导 bot，它就来入学：</p>
+        <p class="label">要用能读网页、能在自己文件夹里写文件的 bot。目前只在 Orca 上试过一部分，其他平台还没试。</p>
+        <div class="prompt">
           <code id="p">去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学。学完用三句话向我汇报，再向我要一件真活练手，我验收过才算毕业。</code>
-          <button class="copy-btn" id="c" type="button" aria-live="polite">复制这句话</button>
+          <button class="copy" id="c" type="button" aria-live="polite">复制这句话</button>
         </div>
       </div>
     </div>
@@ -837,256 +417,295 @@ footer{padding:48px 0 60px;border-top:1px solid var(--line)}
 </main>
 
 <footer>
-  <div class="wrap foot">
+  <div class="wrap foot-in">
     <div>
       <h2>免费，开源，第一版</h2>
-      <p>测过什么、哪里还不行，都写在 <a href="https://github.com/shiyimingcqu/botschool/blob/main/%E8%AF%95%E8%AF%BE%E8%AE%B0%E5%BD%95.md">试课记录</a> 里。带队遇到新坑，欢迎来提。</p>
+      <p>测过什么、哪里还不行，都写在<a href="https://github.com/shiyimingcqu/botschool/blob/main/%E8%AF%95%E8%AF%BE%E8%AE%B0%E5%BD%AF.md">试课记录</a>里。带队遇到新坑，欢迎来提。</p>
     </div>
-    <a class="gh-btn" href="https://github.com/shiyimingcqu/botschool">去 GitHub 看看</a>
+    <a class="btn" href="https://github.com/shiyimingcqu/botschool">去 GitHub 看看</a>
   </div>
 </footer>
 
 <script>
-const TASKS = {
-  chain: {
-    prompt: '“给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板”',
-    ask: '额度已核对。这次要快、平衡，还是省？',
-    modes: {
-      fast: {
-        summary: '四块业务同时开工，查资料派给外援，写和查分开',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
-          { icon:'bot-dev', role:'收银订单', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'下单退款对账' },
-          { icon:'bot-dev', role:'库存采购', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'门店调货补货' },
-          { icon:'bot-dev', role:'会员财务', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'储值分账报表' },
-          { icon:'bot-ui', role:'总部看板', tier:'中', tc:'tier-mid', skill:'接口核对', note:'跨店经营数据' },
-          { icon:'bot-ui', role:'门店页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'店员每天要用' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查钱和权限' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'逐店对账' },
-          { icon:'bot-qa', role:'发布', tier:'中', tc:'tier-mid', skill:'发布检查', note:'先试点再铺开' },
-          { icon:'bot-dot', role:'外援Dot', tier:'外援', tc:'tier-ext', skill:'查资料', note:'比支付接口' }
-        ]
-      },
-      balanced: {
-        summary: '先打通收银和库存，再做会员、财务和看板',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
-          { icon:'bot-dev', role:'交易与财务', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'收银会员分账' },
-          { icon:'bot-dev', role:'库存采购', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'门店调货补货' },
-          { icon:'bot-ui', role:'页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'总部和门店屏' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查钱和权限' },
-          { icon:'bot-qa', role:'测试与发布', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'先试点一家店' }
-        ]
-      },
-      save: {
-        summary: '一块一块排队做，管钱的地方仍用强模型把关',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'排顺序和验收' },
-          { icon:'bot-dev', role:'主力开发', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'一块做完再下块' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查钱和权限' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'逐店对账' }
-        ]
-      }
-    }
+"use strict";
+/* ---------- bot 小人：白机身 + 黑面罩，颜色和道具区分岗位 ---------- */
+const BOTS = {
+  leader:{c:"#f07a24",d:"#c6530a",eye:"#ffd9b0"},
+  dev:   {c:"#3f8bf0",d:"#1f5fae",eye:"#a9d4ff"},
+  page:  {c:"#f7bd1b",d:"#c98f00",eye:"#ffe89a"},
+  review:{c:"#8465ee",d:"#5a3cc4",eye:"#d6c8ff"},
+  test:  {c:"#f0607f",d:"#c23556",eye:"#ffc6d2"},
+  dot:   {c:"#46566a",d:"#26303b",eye:"#ffffff"},
+  muse:  {c:"#2aa5dc",d:"#1377a6",eye:"#b5e8ff"}
+};
+document.body.insertAdjacentHTML("afterbegin",
+  '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
+  +'<linearGradient id="gShell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f6f8fa"/><stop offset="1" stop-color="#d5dde5"/></linearGradient>'
+  +'<linearGradient id="gVisor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4858"/><stop offset="1" stop-color="#141a22"/></linearGradient>'
+  +Object.entries(BOTS).map(([k,b])=>'<linearGradient id="g-'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+b.c+'"/><stop offset="1" stop-color="'+b.d+'"/></linearGradient>').join("")
+  +'</defs></svg>');
+function botSVG(kind){
+  const b = BOTS[kind], g = 'url(#g-'+kind+')', line = '#b9c4cf';
+  const antenna = '<path d="M60 24V13" stroke="'+line+'" stroke-width="3.5" stroke-linecap="round"/><circle cx="60" cy="10" r="5.5" fill="'+g+'"/><circle cx="58.3" cy="8.3" r="1.6" fill="#fff" opacity=".8"/>';
+  const top = {
+    leader:'<path d="M40 22v-6h40v6q-20 7-40 0Z" fill="#26303b"/><path d="M60 1 98 13 60 25 22 13Z" fill="#354252"/><path d="M60 1 98 13 60 16 22 13Z" fill="#46566a"/><path d="M60 13 91 16v13" fill="none" stroke="#f7bd1b" stroke-width="2.4" stroke-linecap="round"/><path d="M88 28h6l1.500 9h-9Z" fill="#f7bd1b"/>',
+    dev:'<path d="M17 50C17 6 103 6 103 50" fill="none" stroke="'+g+'" stroke-width="6.500" stroke-linecap="round"/>',
+    page:'<path d="M31 24C30 9 54 3 74 7c17 3 22 13 14 18-15-5-39-6-57-1Z" fill="'+g+'"/><path d="M62 6q1-4 5-5" fill="none" stroke="'+b.d+'" stroke-width="3.500" stroke-linecap="round"/>',
+    review:antenna,
+    test:'<path d="M33 25C34 2 86 2 87 25Z" fill="'+g+'"/><path d="M54 8.500h12V24H54Z" fill="#fff" opacity=".35"/><rect x="26" y="22" width="68" height="6.500" rx="3.250" fill="'+b.d+'"/>',
+    dot:'<path d="M45 24 40 12M75 24l5-12" stroke="'+line+'" stroke-width="3.500" stroke-linecap="round"/><circle cx="39" cy="9" r="5" fill="'+g+'"/><circle cx="81" cy="9" r="5" fill="'+g+'"/>',
+    muse:'<path d="M60 24V17" stroke="'+line+'" stroke-width="3.500"/><path d="M60 0l3 6.500 7 .800-5.200 4.800 1.400 7L60 15.600l-6.200 3.500 1.400-7L50 7.300l7-.8Z" fill="#f7bd1b"/>'
+  }[kind];
+  const chest = {
+    leader:'<path d="M55.500 91h9l-2 5 4 13-6.500 6-6.500-6 4-13Z" fill="'+g+'"/>',
+    dev:'<path d="M53 97l-6 6 6 6M67 97l6 6-6 6" fill="none" stroke="'+g+'" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>',
+    page:'<rect x="48" y="95" width="24" height="16" rx="4" fill="'+g+'"/><path d="M51 108l6-6 4 3.500 4-5 5 7.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/>',
+    review:'<path d="M60 93l10 3.500v6.500c0 6-4.500 9.500-10 12-5.500-2.500-10-6-10-12v-6.500Z" fill="'+g+'"/>',
+    test:'<circle cx="60" cy="103" r="10" fill="'+g+'"/><path d="M55 103.500l3.500 3.500 6.500-7.500" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    dot:'<circle cx="60" cy="103" r="8" fill="'+g+'"/>',
+    muse:'<path d="M47 103c0-8 9-8 13 0s13 8 13 0-9-8-13 0-13 8-13 0Z" fill="none" stroke="'+g+'" stroke-width="3.800"/>'
+  }[kind];
+  /* 审查手里拿放大镜 */
+  const prop = kind!=="review" ? "" : '<path d="M101 101l5 10" stroke="'+b.d+'" stroke-width="5" stroke-linecap="round"/><circle cx="97" cy="90" r="11" fill="#dff0ff" fill-opacity=".85" stroke="'+g+'" stroke-width="4.500"/><path d="M91 88q2-5 6-5" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/>';
+  return '<svg class="bot-svg" viewBox="0 0 120 130" aria-hidden="true">'
+    + '<ellipse cx="60" cy="125" rx="28" ry="4" fill="#26303b" opacity=".13"/>'
+    + '<path d="M34 93c-9 1-13 8-12 16 1 5 8 5 9 0l4-8ZM86 93c9 1 13 8 12 16-1 5-8 5-9 0l-4-8Z" fill="'+g+'"/>'
+    + '<path d="M36 88c0-6 48-6 48 0 5 21-4 33-24 33S31 109 36 88Z" fill="url(#gShell)" stroke="'+line+'" stroke-width="1.300"/>'
+    + chest
+    + '<rect x="10" y="43" width="14" height="25" rx="7" fill="'+g+'"/><rect x="96" y="43" width="14" height="25" rx="7" fill="'+g+'"/>'
+    + '<rect x="17" y="22" width="86" height="67" rx="31" fill="url(#gShell)" stroke="'+line+'" stroke-width="1.300"/>'
+    + '<path d="M31 34q8-8 21-8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+    + '<rect x="26" y="35" width="68" height="43" rx="20.500" fill="url(#gVisor)"/>'
+    + '<path d="M36 44q5-5 14-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".28"/>'
+    + '<rect x="42" y="48" width="8.500" height="14" rx="4.250" fill="'+b.eye+'"/><rect x="69.500" y="48" width="8.500" height="14" rx="4.250" fill="'+b.eye+'"/>'
+    + '<path d="M55 66q5 4.500 10 0" fill="none" stroke="'+b.eye+'" stroke-width="2.800" stroke-linecap="round"/>'
+    + '<ellipse cx="36.500" cy="65" rx="4" ry="2.500" fill="'+b.c+'" opacity=".75"/><ellipse cx="83.500" cy="65" rx="4" ry="2.500" fill="'+b.c+'" opacity=".75"/>'
+    + top + prop + '</svg>';
+}
+document.getElementById("leaderBot").innerHTML = botSVG("leader");
+document.querySelectorAll("[data-bot]").forEach(el=>{ el.innerHTML = botSVG(el.dataset.bot); });
+
+/* ---------- 团队卡片（事实照现在的页面） ---------- */
+const CREW = [
+  {kind:"leader",role:"领导",does:"拆任务、派活、验收，有事找你",tier:"贵 · 判断错了代价大",skill:"skill：拆团队"},
+  {kind:"dev",role:"主力开发",does:"核心规则、计算和数据",tier:"中 · 做法要自己定",skill:"skill：按项目现写"},
+  {kind:"page",role:"页面",does:"用户看到和点到的每一屏",tier:"中",skill:"skill：接口核对"},
+  {kind:"review",role:"审查",does:"专找权限漏洞和算错的钱，只提不改",tier:"贵 · 最好换一家",skill:"skill：风险审查"},
+  {kind:"test",role:"测试",does:"照真实流程走一遍，核对数字",tier:"便宜就够",skill:"skill：数字核对"}
+];
+document.getElementById("crewCards").innerHTML = CREW.map(m =>
+  '<article class="member">'+botSVG(m.kind)+'<h3>'+m.role+'</h3><p class="does">'+m.does+'</p>'
+  +'<div class="tags"><span>模型：'+m.tier+'</span><span>'+m.skill+'</span></div></article>'
+).join("");
+
+/* ---------- 首屏演示 ---------- */
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = id => document.getElementById(id);
+const seatsEl=$("seats"), bubble=$("bubble"), modesEl=$("modes"), statusEl=$("status"),
+      taskText=$("taskText"), emptyNote=$("emptyNote");
+
+/* 座位：按人数和屏幕宽度排，保证工牌和桌子不重叠 */
+function layout(n){
+  const narrow = seatsEl.parentElement.clientWidth < 640;
+  const cols = n===2 || n===4 ? 2 : narrow || n<=6 ? 3 : 5;
+  const rows = Math.ceil(n/cols), gap = narrow ? 142 : 184, top = 284;
+  $("office").style.height = (top + Math.max(rows,2)*gap + 14) + "px";
+  const wide = cols===5 ? 92 : cols===3 ? (narrow ? 98 : 78) : 66;
+  return Array.from({length:n},(_,i)=>{
+    const row = Math.floor(i/cols), inRow = Math.min(cols, n-row*cols), cell = wide/cols;
+    return {x:50 + (i%cols-(inRow-1)/2)*cell, y:top + row*gap + (rows===1 ? gap/2 : 0)};
+  });
+}
+const M = (kind,role,tier,skill)=>({kind,role,tier,skill});
+const TEAMS = {
+  chain:{
+    say:"给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板",
+    fastSay:"四块业务同时开工，查资料派给外援，写和查分开",
+    fast:[
+      M("dev","收银订单","贵","按项目现写"),
+      M("dev","库存采购","中","按项目现写"),
+      M("dev","会员财务","贵","按项目现写"),
+      M("page","总部看板","中","接口核对"),
+      M("page","门店页面","中","接口核对"),
+      M("review","审查","贵","风险审查"),
+      M("test","测试","便宜","数字核对"),
+      M("test","发布","中","发布检查"),
+      M("dot","Dot","外援","查资料")
+    ],
+    balanceSay:"先打通收银和库存，再做会员、财务和看板",
+    balance:[
+      M("dev","交易与财务","贵","按项目现写"),
+      M("dev","库存采购","中","按项目现写"),
+      M("page","页面","中","接口核对"),
+      M("review","审查","贵","风险审查"),
+      M("test","测试与发布","便宜","数字核对")
+    ],
+    saveSay:"一块一块排队做，管钱的地方仍用强模型把关",
+    save:[
+      M("dev","主力开发","中","按项目现写"),
+      M("review","审查","贵","风险审查"),
+      M("test","测试","便宜","数字核对")
+    ]
   },
-  shop: {
-    prompt: '“做一个跨境电商平台：多语言商城、支付、物流跟踪、商家后台和 AI 客服”',
-    ask: '额度已核对。这次要快、平衡，还是省？',
-    modes: {
-      fast: {
-        summary: '商城、支付、物流和客服并行，外援去查各国规定',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
-          { icon:'bot-dev', role:'支付订单', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'多币种和退款' },
-          { icon:'bot-dev', role:'物流跟踪', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'对接物流商' },
-          { icon:'bot-dev', role:'AI客服', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'答不了转人工' },
-          { icon:'bot-ui', role:'商城页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'多语言手机优先' },
-          { icon:'bot-ui', role:'商家后台', tier:'中', tc:'tier-mid', skill:'接口核对', note:'上架发货结算' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查支付和隐私' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'从下单走到退款' },
-          { icon:'bot-muse', role:'外援Muse', tier:'外援', tc:'tier-ext', skill:'查资料', note:'各国税和规定' }
-        ]
-      },
-      balanced: {
-        summary: '先让一个国家能下单，再加语言、物流和客服',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定接口和验收' },
-          { icon:'bot-dev', role:'支付订单', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'多币种和退款' },
-          { icon:'bot-dev', role:'物流与客服', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'对接外部服务' },
-          { icon:'bot-ui', role:'页面', tier:'中', tc:'tier-mid', skill:'接口核对', note:'商城和商家后台' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查支付和隐私' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'从下单走到退款' }
-        ]
-      },
-      save: {
-        summary: '先做一种语言、一个国家，跑通再扩',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'排顺序和验收' },
-          { icon:'bot-dev', role:'主力开发', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'先跑通下单' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'查支付和隐私' },
-          { icon:'bot-qa', role:'测试', tier:'便宜', tc:'tier-low', skill:'数字核对', note:'从下单走到退款' }
-        ]
-      }
-    }
+  shop:{
+    say:"做一个跨境电商平台：多语言商城、支付、物流跟踪、商家后台和 AI 客服",
+    fastSay:"商城、支付、物流和客服并行，外援去查各国规定",
+    fast:[
+      M("dev","支付订单","贵","按项目现写"),
+      M("dev","物流跟踪","中","按项目现写"),
+      M("dev","AI客服","中","按项目现写"),
+      M("page","商城页面","中","接口核对"),
+      M("page","商家后台","中","接口核对"),
+      M("review","审查","贵","风险审查"),
+      M("test","测试","便宜","数字核对"),
+      M("muse","Muse","外援","查资料")
+    ],
+    balanceSay:"先让一个国家能下单，再加语言、物流和客服",
+    balance:[
+      M("dev","支付订单","贵","按项目现写"),
+      M("dev","物流与客服","中","按项目现写"),
+      M("page","页面","中","接口核对"),
+      M("review","审查","贵","风险审查"),
+      M("test","测试","便宜","数字核对")
+    ],
+    saveSay:"先做一种语言、一个国家，跑通再扩",
+    save:[
+      M("dev","主力开发","中","按项目现写"),
+      M("review","审查","贵","风险审查"),
+      M("test","测试","便宜","数字核对")
+    ]
   },
-  launch: {
-    prompt: '“新品下个月上市：做市场调研、宣传文案、短视频脚本和官网”',
-    ask: '额度已核对。这次要快、平衡，还是省？',
-    modes: {
-      fast: {
-        summary: '调研先交底，文案、视频和官网跟着同时做',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定卖点和验收' },
-          { icon:'bot-dot', role:'外援Dot', tier:'外援', tc:'tier-ext', skill:'查资料', note:'竞品和用户评价' },
-          { icon:'bot-dev', role:'文案', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'卖点和投放稿' },
-          { icon:'bot-dev', role:'视频脚本', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'分镜和口播' },
-          { icon:'bot-ui', role:'官网', tier:'中', tc:'tier-mid', skill:'接口核对', note:'介绍和预约' },
-          { icon:'bot-review', role:'审稿', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查夸大和错数' }
-        ]
-      },
-      balanced: {
-        summary: '一个人写文案和脚本，口径更统一',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'贵', tc:'tier-high', skill:'拆团队', note:'定卖点和调研' },
-          { icon:'bot-dev', role:'文案与脚本', tier:'中', tc:'tier-mid', skill:'按项目现写', note:'一套口径写到底' },
-          { icon:'bot-ui', role:'官网', tier:'中', tc:'tier-mid', skill:'接口核对', note:'介绍和预约' },
-          { icon:'bot-review', role:'审稿', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查夸大和错数' }
-        ]
-      },
-      save: {
-        summary: '先出文案，再改成脚本和官网，排队做',
-        team: [
-          { icon:'bot-lead', role:'领导', tier:'中', tc:'tier-mid', skill:'拆团队', note:'调研兼验收' },
-          { icon:'bot-dev', role:'内容与官网', tier:'便宜', tc:'tier-low', skill:'按项目现写', note:'一件一件排队' },
-          { icon:'bot-review', role:'审稿', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查夸大和错数' }
-        ]
-      }
-    }
+  launch:{
+    say:"新品下个月上市：做市场调研、宣传文案、短视频脚本和官网",
+    fastSay:"调研先交底，文案、视频和官网跟着同时做",
+    fast:[
+      M("dot","Dot","外援","查资料"),
+      M("dev","文案","中","按项目现写"),
+      M("dev","视频脚本","中","按项目现写"),
+      M("page","官网","中","接口核对"),
+      M("review","审稿","贵","按项目现写")
+    ],
+    balanceSay:"一个人写文案和脚本，口径更统一",
+    balance:[
+      M("dev","文案与脚本","中","按项目现写"),
+      M("page","官网","中","接口核对"),
+      M("review","审稿","贵","按项目现写")
+    ],
+    saveSay:"先出文案，再改成脚本和官网，排队做",
+    save:[
+      M("dev","内容与官网","便宜","按项目现写"),
+      M("review","审稿","贵","按项目现写")
+    ]
   },
-  refund: {
-    prompt: '“查一下网店退款金额为什么算错了”',
-    ask: '这件活拆开也快不了，一个人查，一个人核对。',
-    fixed: true,
-    modes: {
-      fast: {
-        summary: '涉及真钱不能省把关，但加人只会排队，只派 2 位',
-        team: [
-          { icon:'bot-dev', role:'主力开发', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查原因改算式' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'核对每笔金额' }
-        ]
-      },
-      balanced: {
-        summary: '涉及真钱不能省把关，但加人只会排队，只派 2 位',
-        team: [
-          { icon:'bot-dev', role:'主力开发', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查原因改算式' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'核对每笔金额' }
-        ]
-      },
-      save: {
-        summary: '再省也不能省查钱的档次，仍是 2 位把关',
-        team: [
-          { icon:'bot-dev', role:'主力开发', tier:'贵', tc:'tier-high', skill:'按项目现写', note:'查原因改算式' },
-          { icon:'bot-review', role:'审查', tier:'贵', tc:'tier-high', skill:'风险审查', note:'核对每笔金额' }
-        ]
-      }
-    }
+  refund:{
+    say:"查一下网店退款金额为什么算错了",
+    special:"这件活拆开也快不了，一个人查，一个人核对",
+    any:[
+      M("dev","主力开发","贵","按项目现写"),
+      M("review","审查","贵","风险审查")
+    ]
   }
 };
+const MODE_NAME={fast:"快",balance:"平衡",save:"省"};
+let curTask="chain", timers=[];
+function later(fn,ms){ if(reduced){fn();} else { timers.push(setTimeout(fn,ms)); } }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
 
-let currentTask = 'chain';
-let currentMode = 'fast';
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const desksEl = document.getElementById('desks');
-const taskTextEl = document.getElementById('task-text');
-const leadSayEl = document.getElementById('lead-say');
-const countEl = document.getElementById('office-count');
-const summaryEl = document.getElementById('office-summary');
-const fixedPillEl = document.getElementById('fixed-pill');
-const modeGroupEl = document.getElementById('mode-group');
-
-function renderOffice(animate = true) {
-  const t = TASKS[currentTask];
-  const m = t.modes[currentMode];
-  taskTextEl.textContent = t.prompt;
-  leadSayEl.innerHTML = '<strong>领导 bot：</strong>' + t.ask;
-  const helpers = m.team.filter((x) => x.tier === '外援').length;
-  countEl.textContent = '已就位 ' + (m.team.length - helpers) + ' 位员工' + (helpers ? ' + ' + helpers + ' 位外援' : '');
-  summaryEl.textContent = m.summary;
-  fixedPillEl.classList.toggle('show', Boolean(t.fixed));
-  modeGroupEl.classList.toggle('muted', Boolean(t.fixed));
-
-  const totalSlots = Math.max(5, m.team.length);
-  let html = '';
-  for (let i = 0; i < totalSlots; i++) {
-    const member = m.team[i];
-    if (member) {
-      const delay = (!animate || reducedMotion) ? 0 : i * 110;
-      const animStyle = (!animate || reducedMotion) ? 'animation:none' : `animation-delay:${delay}ms`;
-      html += `
-        <div class="seat occupied" style="${animStyle}">
-          <div class="badge">
-            <div class="badge-role"><span>${member.role}</span><span class="tier-pill ${member.tc}">${member.tier}</span></div>
-            <div class="badge-skill">${member.skill}</div>
-          </div>
-          <svg class="bot-figure" viewBox="0 0 96 96" aria-hidden="true"><use href="#${member.icon}"/></svg>
-          <div class="desk-unit" aria-hidden="true">
-            <svg class="desk-laptop" viewBox="0 0 40 22"><rect x="6" y="2" width="28" height="16" rx="3" fill="#334155"/><rect x="9" y="5" width="22" height="10" rx="1.5" fill="#93c5fd"/><rect x="2" y="18" width="36" height="3" rx="1.5" fill="#64748b"/></svg>
-            <div class="desk-slab"></div>
-          </div>
-          <div class="seat-note">${member.note}</div>
-        </div>`;
-    } else {
-      html += `
-        <div class="seat empty" aria-hidden="true">
-          <svg class="empty-desk-icon" viewBox="0 0 64 44"><rect x="6" y="18" width="52" height="8" rx="4" fill="#cbd5e1"/><rect x="14" y="26" width="5" height="14" rx="2" fill="#cbd5e1"/><rect x="45" y="26" width="5" height="14" rx="2" fill="#cbd5e1"/></svg>
-          <span>空工位</span>
-        </div>`;
+function resetStage(){
+  clearTimers();
+  seatsEl.innerHTML="";
+  bubble.classList.remove("show");
+  modesEl.classList.remove("show");
+  emptyNote.style.opacity="1"; emptyNote.style.visibility="visible";
+  document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed","false"));
+}
+function ask(){
+  resetStage();
+  const t=TEAMS[curTask];
+  taskText.textContent=t.say;
+  statusEl.textContent="领导 bot 正在看这件活…";
+  later(()=>{
+    if(t.special){
+      bubble.textContent=t.special;
+      bubble.classList.add("show");
+      statusEl.textContent="领导 bot 说：这件活只来两个人。";
+      later(()=>seatTeam(t.any,null), reduced?0:1100);
+    }else{
+      bubble.textContent="要快、平衡，还是省？";
+      bubble.classList.add("show");
+      modesEl.classList.add("show");
+      statusEl.textContent="领导 bot 先问你：要快、平衡，还是省？点一个。";
     }
+  }, reduced?0:650);
+}
+function seatTeam(team,mode){
+  modesEl.classList.remove("show");
+  emptyNote.style.opacity="0"; emptyNote.style.visibility="hidden";
+  if(mode){
+    bubble.textContent = TEAMS[curTask][mode+"Say"];
+    bubble.classList.add("show");
   }
-  desksEl.innerHTML = html;
+  const pos = layout(team.length);
+  seatsEl.innerHTML = team.map((m,i)=>
+    '<div class="seat" style="left:'+pos[i].x+'%;top:'+pos[i].y+'px">'
+    +'<span class="badge">'+m.role+' · <span class="tier">'+m.tier+'</span>'
+    +'<span class="skill"><span class="pre">skill：</span>'+m.skill+'</span></span>'
+    +'<div class="figure">'+botSVG(m.kind)+'<div class="desk"></div></div></div>'
+  ).join("");
+  const seats=[...seatsEl.children];
+  seats.forEach((s,i)=> later(()=>s.classList.add("walk"), i*260));
+  const total = team.length, helpers = team.filter(m=>m.tier==="外援").length;
+  const staff = total - helpers + (mode ? 1 : 0); /* 大活算上领导 */
+  later(()=>{
+    statusEl.textContent = "一句话，来了一支 "+staff+" 人的团队"+(helpers ? "，加 "+helpers+" 位外援" : "")
+      + (mode ? "（"+MODE_NAME[mode]+"）" : "") + "。你批准了才开工。";
+    later(()=>bubble.classList.remove("show"), 2600);
+  }, (total-1)*260 + 1100);
+}
+document.querySelectorAll(".chip").forEach(chip=>{
+  chip.addEventListener("click",()=>{
+    document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed","false"));
+    chip.setAttribute("aria-pressed","true");
+    curTask=chip.dataset.task;
+    ask();
+  });
+});
+document.querySelectorAll(".mode").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true");
+    seatTeam(TEAMS[curTask][btn.dataset.mode], btn.dataset.mode);
+  });
+});
+$("replay").addEventListener("click",ask);
+addEventListener("resize",()=>{
+  const seats=[...seatsEl.children]; if(!seats.length) return;
+  layout(seats.length).forEach((p,i)=>{ seats[i].style.left=p.x+"%"; seats[i].style.top=p.y+"px"; });
+});
+
+/* 打开页面先自动演一遍：连锁门店 + 快 */
+ask();
+if(!reduced){
+  later(()=>{
+    const btn=document.querySelector('.mode[data-mode="fast"]');
+    if(curTask==="chain" && modesEl.classList.contains("show")) btn.click();
+  }, 2600);
+}else{
+  /* 减少动画：直接显示结果 */
+  seatTeam(TEAMS.chain.fast,"fast");
 }
 
-document.querySelectorAll('.ex-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.ex-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentTask = btn.dataset.task;
-    renderOffice(true);
-  });
-});
-
-document.querySelectorAll('.mode-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentMode = btn.dataset.mode;
-    renderOffice(true);
-  });
-});
-
-document.getElementById('replay-btn').addEventListener('click', () => {
-  renderOffice(true);
-});
-
-renderOffice(!reducedMotion);
-
-const copyBtn = document.getElementById('c');
-const promptEl = document.getElementById('p');
-let copyTimer;
-copyBtn.onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(promptEl.textContent);
-    copyBtn.textContent = '已复制';
-  } catch {
-    const r = document.createRange();
-    r.selectNodeContents(promptEl);
-    const s = getSelection();
-    s.removeAllRanges();
-    s.addRange(r);
-    copyBtn.textContent = '已选中，请按复制键';
+/* ---------- 复制入学提示词（一字不改） ---------- */
+const b=$("c"), p=$("p");
+let t;
+b.onclick=async()=>{
+  try{ await navigator.clipboard.writeText(p.textContent); b.textContent="已复制"; }
+  catch(e){
+    const r=document.createRange(); r.selectNodeContents(p);
+    const s=getSelection(); s.removeAllRanges(); s.addRange(r);
+    b.textContent="已选中，请按复制键";
   }
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => { copyBtn.textContent = '复制这句话'; }, 2500);
+  clearTimeout(t); t=setTimeout(()=>b.textContent="复制这句话",2500);
 };
 </script>
 </body>
