@@ -54,6 +54,12 @@ h3{font-size:25px;margin-bottom:12px}
 article p+p,#join p+p{margin-top:12px}
 #join{background:#ff9133;color:var(--k)}
 code{display:block;word-break:break-all;overflow-wrap:anywhere;background:#fff9eb;border:var(--line);padding:16px;border-radius:14px;margin:18px 0;font:inherit}
+#join table{table-layout:fixed;width:100%;border-collapse:collapse;background:#fff9eb;margin:18px 0 10px;overflow-wrap:anywhere;font-size:clamp(14px,2vw,17px)}
+#join th,#join td{border:2px solid;padding:8px;text-align:left}
+#join thead{background:var(--y)}
+#join th:first-child{width:38%}
+#join th:nth-child(2){width:28%}
+#join strong{display:block;margin-top:16px;font-size:1.1em}
 footer{margin:48px 0}
 dialog{width:min(94%,1024px);border:var(--line);border-radius:18px;background:var(--paper);color:inherit}
 dialog::backdrop{background:#130e26cc}
@@ -86,7 +92,7 @@ h1{font-size:13vw;margin:18px 0}
 <h1>让你的 bot<br><span>学会带团队</span></h1>
 <p>教 AI 去带 AI。你只跟领导 bot 说话。</p>
 <div class="actions"><button class="copy" aria-live="polite">复制一句话入学</button><button id="show"><img src="poster.jpg" alt="">▶ 看视频 · 61 秒</button></div>
-<small>免费开源 · 复制后发给你的领导 bot</small></div>
+<small>免费开源 · 推荐在 <a href="https://orca.dev/">Orca</a> 里用</small></div>
 <div class="art" aria-hidden="true"></div></div></header>
 <dialog aria-label="BotSchool 介绍视频"><button id="closeVideo">关闭视频 ×</button><video controls playsinline preload="none" poster="poster.jpg"></video></dialog>
 <main>
@@ -114,9 +120,19 @@ h1{font-size:13vw;margin:18px 0}
 <p>Muse 从本机文件夹领活、交回结果。需要装了 Orca 和 Muse 桌面版的 Windows 电脑。</p></article></div></section>
 <section id="join" class="box"><h2>一句话入学，免费开源</h2>
 <p>发给能读网页、能在自己文件夹里写文件的领导 bot。它学完六节课，向你汇报。你给它一件真活，验收通过才毕业。</p>
-<code id="prompt">去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学。学完用三句话向我汇报，再向我要一件真活练手，我验收过才算毕业。</code><button class="copy" aria-live="polite">复制一句话入学</button></section>
+<table aria-label="平台功能对比"><thead><tr><th scope="col">带队功能</th><th scope="col">Orca</th><th scope="col">其他平台</th></tr></thead>
+<tbody><tr><th scope="row">拆任务、定分工、选模型、配技能</th><td>能</td><td>能</td></tr>
+<tr><th scope="row">手下长期在岗、有记忆</th><td>能</td><td>多数临时组队，干完就散</td></tr>
+<tr><th scope="row">互相派活、卡住找领导</th><td>能</td><td>靠主对话转达</td></tr>
+<tr><th scope="row">派活给 ChatGPT Dot 和 Muse</th><td>能，目前限 Windows</td><td>还没接</td></tr>
+</tbody></table>
+<small>OpenClaw 官方文档说明能建长期 agent，我们还没试走。表中“能”指平台有这个功能，所有平台都还没测完带队交付。</small>
+<strong>推荐在 <a href="https://orca.dev/">Orca</a> 里用，功能最全。其他平台也能学拆活、分工和验收，但多数平台的手下干完就散。</strong>
+<code id="prompt">去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照着学会带团队。学完告诉我你能帮我做什么，再问我第一个任务，然后按学到的方法组队，带队做完。建 bot、装东西之前先问我。</code><button class="copy" aria-live="polite">复制一句话入学</button></section>
 <footer><h3>哪些平台试过了？</h3>
-<p>Orca 和反重力试到出方案。Codex CLI 在人工协助下走到方案。OpenCode 只做了登录预检。Claude Code 和 OpenClaw 有说明，还没试走。尚未验证完整带队交付。</p>
+<p>Orca 左边栏的 bot 长期在岗，试走完成了入学、提问和提交方案。OpenClaw 只有说明，没试走。</p>
+<p>Codex、反重力、OpenCode 和 Claude Code 用临时子 agent，岗位说明可复用，持续工作要保持主对话开着。</p>
+<p>Codex CLI 非交互靠人工协助交方案。交互试走时教材下载和写入被拒，两个技能没备齐，四项没问齐，草案缺逐岗模型和技能。反重力提交了方案，核验了待装资料和手册，没测安装和交付。OpenCode 只做了登录预检，未创建模型会话。Claude Code 只有说明，没试走。</p>
 <div class="actions"><a href="https://github.com/shiyimingcqu/botschool/blob/main/试课记录.md">试课记录 ↗</a><a href="https://github.com/shiyimingcqu/botschool">GitHub 仓库 ↗</a></div></footer>
 </main>
 <script src="cast.js"></script>

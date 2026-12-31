@@ -6,10 +6,21 @@
 
 ## 一条提示词入学
 
-选一个能读网页、能在自己文件夹里写文件的 bot 来带队。把这句话发给它：
+把下面的提示词发给能读网页、能在自己文件夹里写文件的 AI。还没装 Orca，也可以先发给 WorkBuddy 或 Codex。它问你用哪个平台时，回答 Orca，它就会[一步步带你配置](platforms/orca-setup.md)，再交给 Orca 里的领导 bot。
+
+| 带队功能 | Orca | 其他平台 |
+|---|---|---|
+| 拆任务、定分工、选模型、配技能 | 能 | 能 |
+| 手下长期在岗、有记忆 | 能 | 多数临时组队，干完就散 |
+| 互相派活、卡住找领导 | 能 | 靠主对话转达 |
+| 派活给 ChatGPT Dot 和 Muse | 能，目前限 Windows | 还没接 |
+
+OpenClaw 官方文档说明能建长期 agent，我们还没试走。表中“能”指平台有这个功能，所有平台都还没测完带队交付。
+
+**推荐在 [Orca](https://orca.dev/) 里用，功能最全。其他平台也能学拆活、分工和验收，但多数平台的手下干完就散。**
 
 ```
-去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照里面的步骤入学。学完用三句话向我汇报，再向我要一件真活练手，我验收过才算毕业。
+去 https://github.com/shiyimingcqu/botschool 读 ENROLL.md，照着学会带团队。学完告诉我你能帮我做什么，再问我第一个任务，然后按学到的方法组队，带队做完。建 bot、装东西之前先问我。
 ```
 
 ## 学完能做什么
@@ -53,13 +64,17 @@
 
 ## 在哪些平台能用
 
-| 平台 | 到哪一步了 |
-|---|---|
-| [Orca](platforms/orca.md) | 走过入学、必问主人和出方案，还没有带队交付过 |
-| [Claude Code](platforms/claude-code.md)、[OpenClaw](platforms/openclaw.md) | 有说明，没走过 |
-| [Codex CLI](platforms/codex.md) | 人工协助下走到提交方案，交互补测只确认打开入学入口 |
-| [反重力](platforms/antigravity.md) | 走到方案，核验了待装资料和手册，没测安装和后续交付 |
-| [OpenCode](platforms/opencode.md) | 仅做登录预检，未创建模型会话 |
+课程教拆任务、定分工、选模型、配技能和验收。完整带队交付还没有在哪个平台测完。
+
+| 平台 | 怎么带队 | 试走到哪一步 |
+|---|---|---|
+| [Orca](platforms/orca.md) | 完整版。左边栏的 bot 长期在岗、有记忆，能互相派活，卡住找领导。Dot 和 Muse 目前只接在 Orca + Windows 上。 | 已走过入学、提问和提交方案。 |
+| [Claude Code](platforms/claude-code.md) | 临时子 agent 干完就散，岗位说明可复用。派活和求助靠主对话转达，要一直干下去就得保持主对话开着。 | 只有说明，没试走。 |
+| [Codex](platforms/codex.md) | 临时子 agent 干完就散，岗位说明可复用。派活和求助靠主对话转达，要一直干下去就得保持主对话开着。 | CLI 非交互靠人工协助提交方案。交互试走只到草案，教材下载和写入被拒，两个技能没备齐，四项没问齐，缺逐岗模型和技能。 |
+| [反重力](platforms/antigravity.md) | 临时子 agent 干完就散，岗位说明可复用。派活和求助靠主对话转达，要一直干下去就得保持主对话开着。 | 已提交方案，核验了待装资料和手册，没测安装和交付。 |
+| [OpenCode](platforms/opencode.md) | 临时子 agent 干完就散，岗位说明可复用。派活和求助靠主对话转达，要一直干下去就得保持主对话开着。 | 仅登录预检，未创建模型会话。 |
+| [OpenClaw](platforms/openclaw.md) | 官方文档说明能建长期 agent，派活和求助方式尚未实测。 | 只有说明，没试走。 |
+| [WorkBuddy](platforms/workbuddy.md) | 可当 Orca 配置向导，也可按自己的权限读课。官方说明有多智能体并行，未确认能否手动建子 agent。 | 仅核对官方说明，没试走。 |
 
 ## 它带什么回去
 

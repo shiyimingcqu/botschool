@@ -1,8 +1,10 @@
 # OpenAI Codex CLI
 
-**入学与续接**（[官方非交互指南](https://learn.chatgpt.com/docs/non-interactive-mode)）
+当前会话已能交互，就在这里继续入学，不另开 CLI，也不因独立 CLI 未登录而暂停。能对话不代表能联网或写文件。在线读课需要允许访问 GitHub 仓库和原文，备课需要读取教材并在自己的练习目录创建、写入 `待装/`。按提示逐项核准必要访问，保留沙箱和审批。被拒就先报告缺少的权限和资料，可请主人提供本地教材。见 [OpenAI 审批与安全说明](https://learn.chatgpt.com/docs/agent-approvals-security)。
 
-1. 在自己的练习目录运行 `codex login status`，未登录先停下找主人。首轮运行 `codex exec --json "<入学原话>"`，记下 `thread.started` 里的 `thread_id`。
+**仅在另起独立 CLI 时检查登录并按以下步骤续接**（[官方非交互指南](https://learn.chatgpt.com/docs/non-interactive-mode)）
+
+1. 在自己的练习目录运行 `codex login status`，未登录只暂停这条独立流程，请主人自行登录。首轮运行 `codex exec --json "<入学原话>"`，记下 `thread.started` 里的 `thread_id`。
 2. 后续运行 `codex exec resume "<thread_id>" "<本轮回答>"`。仅在自己信任的非 Git 练习目录，可在首轮的 `exec` 和后续的 `resume` 后分别加 `--skip-git-repo-check`。它只跳过仓库检查。
 3. 非交互读课若报 `approval request failed`，先停下。经主人明确授权，可由主人把允许提供的教材和本轮指令通过标准输入送给 `codex exec resume "<thread_id>" -`。
 
@@ -10,6 +12,7 @@
 
 - **非交互试走**：读课审批失败后，人工在同一会话补入教材，并按回答复制待装资料、填写手册。试走到提交方案为止，未验证自主准备待装、在线取课或安装及后续流程。
 - **交互补测**：只确认打开了 GitHub 上的入学入口 `ENROLL.md`。看到额度余量提醒后，测试人员中止了本次补测。未证实读完六课，也未进入练习或提交方案。
+- **后续交互试走**：自行走到草案。自动审批拒绝了教材下载和目录写入，原文没读全却报学完，两个技能没备齐。四项没问齐就建议三人小队，把额度答案和批准捆在一起，草案缺逐岗模型和技能。未验证交付。
 
 **日常使用**
 
