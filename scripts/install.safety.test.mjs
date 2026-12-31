@@ -141,7 +141,22 @@ function noLinks(code) {
   syncBuiltinESMExports();`;
 }
 
-for (const code of ['ENOTSUP', 'EPERM', 'EXDEV', 'ENOSYS']) {
+// 恢复时不能复制：原路径空着，提示中的完整路径必须能读到原件。
+function onlyBackup(out, model, text) {
+  assert.ok(!existsSync(model), out);
+  assert.doesNotMatch(out, /已把副本放回原处/);
+  const held = out.match(/保留的原件：([^\r\n]+)/)?.[1];
+  assert.ok(held && workDirs(dirname(model)).includes(dirname(held)) && basename(held) === basename(model), out);
+  assert.equal(read(held), text);
+  return held;
+}
+
+function withBackup(before, held) {
+  const { 'models.md': original, ...rest } = before;
+  return { ...rest, [basename(dirname(held))]: { 'models.md': original } };
+}
+
+for (const code of ['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS']) {
   const hook = noLinks(code);
   test(`不支持硬链接 ${code}：首次安装包含清单和入口`, t => {
     const { run } = lab(t);
@@ -161,19 +176,15 @@ for (const code of ['ENOTSUP', 'EPERM', 'EXDEV', 'ENOSYS']) {
     expect(run(['--check']));
   });
 
-  test(`不支持硬链接 ${code}：卸载时刚保存的文件要放回原处`, t => {
+  test(`不支持硬链接 ${code}：卸载时刚保存的原件只留在备份里，再卸载也不删`, t => {
     const { run, model, root } = lab(t);
     expect(run());
     const out = expect(run(['--uninstall'], `${hook}
       once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });`), 1);
     assert.ok(out.includes(`模拟硬链接失败：${code}`));
-    assert.equal(read(model), note);
-    const [work] = workDirs(root);
-    assert.ok(work && out.includes(`保留的原件：${join(work, 'models.md')}`), out);
-    assert.equal(read(join(work, 'models.md')), note);
-    expect(run(['--uninstall'], hook));
-    assert.deepEqual(snapshot(root), { 'models.md': hash(note), [basename(work)]: { 'models.md': hash(note) } });
-    assert.equal(read(model), note);
+    const held = onlyBackup(out, model, note);
+    assert.ok(expect(run(['--uninstall'], hook)).includes(dirname(held)));
+    assert.deepEqual(snapshot(root), { [basename(dirname(held))]: { 'models.md': hash(note) } });
   });
 }
 
@@ -192,15 +203,18 @@ test('硬链接报 EEXIST 不能改用复制，更新失败且原件在原处', 
 const brokenCopy = `${noLinks('ENOTSUP')}
   once('writeFileSync', copyingModel, ${diskFull});`;
 
-test('不支持硬链接：复制半截失败，只清自己的残片，原件放回后能重装', t => {
-  const { run, root, upgrade } = lab(t);
+test('不支持硬链接：复制半截失败，只清自己的残片，保留原件后能重装', t => {
+  const { run, root, model, upgrade } = lab(t);
   expect(run());
   const before = snapshot(root);
+  const old = read(model);
   upgrade('models.md');
   const result = run([], brokenCopy);
   assert.match(expect(result, 1), /模拟磁盘满/);
-  assert.deepEqual(snapshot(root), before);
+  const held = onlyBackup(result.output, model, old);
+  assert.deepEqual(snapshot(root), withBackup(before, held));
   retry(t, run);
+  assert.equal(read(held), old);
 });
 
 function workDirs(root) {
@@ -232,16 +246,17 @@ for (const code of ['ENOTEMPTY', 'EPERM', 'EBUSY']) {
       assert.match(out, /BotSchool：模拟磁盘满/);
       assert.match(out, /删目录：1，复制文件已关闭：true/);
       assert.match(out, /删目录：2，/);
-      assert.equal(read(model), old);
+      const held = onlyBackup(out, model, old);
       if (!persistent) {
         assert.doesNotMatch(out, /没能清理|模拟清理失败/);
-        assert.deepEqual(snapshot(root), before);
+        assert.deepEqual(snapshot(root), withBackup(before, held));
         return;
       }
-      const dirs = workDirs(root);
+      const dirs = workDirs(root).filter(p => p !== dirname(held));
       assert.equal(dirs.length, 1);
       const [left] = dirs;
       assert.deepEqual(readdirSync(left), []);
+      assert.deepEqual(snapshot(root), { ...withBackup(before, held), [basename(left)]: {} });
       assert.ok(out.indexOf(left) > out.indexOf('模拟磁盘满'), out);
       assert.match(out, /请.*核对.*移走/);
     });
@@ -288,7 +303,7 @@ test('清理残片：首装失败，只清本次写的内容，保留新笔记�
   });
 });
 
-test('清理残片：半截文件删不掉，仍要把原件放回去，所有清理合计最多等 750 毫秒', t => {
+test('清理残片：半截文件删不掉，仍要单独保留原件，所有清理合计最多等 750 毫秒', t => {
   const { run, root, model, upgrade } = lab(t);
   expect(run());
   const old = read(model);
@@ -307,8 +322,8 @@ test('清理残片：半截文件删不掉，仍要把原件放回去，所有�
   assert.match(out, /BotSchool：模拟磁盘满/);
   const waited = Number(out.match(/总共等了：(\d+)/)?.[1]);
   assert.ok(waited > 0 && waited <= 750, out);
-  assert.equal(read(model), old);
-  const part = workDirs(root).map(p => join(p, 'models.md')).find(existsSync);
+  const held = onlyBackup(out, model, old);
+  const part = workDirs(root).map(p => join(p, 'models.md')).find(p => p !== held && existsSync(p));
   assert.ok(part && out.includes(part), out);
   assert.deepEqual(readFileSync(part), Buffer.from(old).subarray(0, 8));
 });
@@ -338,10 +353,9 @@ test('清理残片：临时文件删除失败后有人改写，重试不能删�
       throw Object.assign(new Error('文件被占用'), { code: 'EPERM' });
     });`), 1);
   assert.match(out, /BotSchool：模拟磁盘满/);
-  assert.equal(read(model), old);
-  const [work] = workDirs(root);
-  assert.ok(work && out.includes(work), out);
-  assert.equal(read(join(work, '.new.tmp')), note);
+  const held = onlyBackup(out, model, old);
+  assert.deepEqual(workDirs(root), [dirname(held)]);
+  assert.equal(read(join(dirname(held), '.new.tmp')), note);
 });
 
 test('清理残片：更新时别人先建了同名临时文件，不能删', t => {
@@ -371,7 +385,7 @@ test('清理残片：写入、关闭和释放占位都出错，先报写入失�
   assert.match(out, /BotSchool：模拟磁盘满[\s\S]*BotSchool：关闭文件时也出了错[\s\S]*BotSchool：没能清理占位文件夹/);
   assert.ok(out.includes(`请核对：${model}`) && out.includes(lock), out);
   assert.deepEqual(readdirSync(lock), []);
-  assert.equal(read(model), old);
+  onlyBackup(out, model, old);
 });
 
 for (const partial of [true, false]) {
@@ -526,7 +540,7 @@ test('清理残片：新版放入后，读完原件时用户刚保存笔记', t 
   assert.ok(read(model).endsWith('新版教材'));
 });
 
-// 改过的原件通过复制放回时会直接保留。用硬链接走删除重试，另存会替换原处的文件。
+// 硬链接放回成功后才会尝试清理另一个名字。另存会替换原处的文件。
 const saveAgain = `const next = join(home, '另存笔记');
   fs.writeFileSync(next, '第二次保存'); fs.renameSync(next, model);`;
 
@@ -568,28 +582,26 @@ test('清理残片：重试时刚读完放回的文件，用户又保存了一�
 });
 
 for (const restore of [false, true]) {
-  test(`清理残片：${restore ? '复制放回笔记' : '放入新版'}后，核对临时目录里的原件时用户在原处另存`, t => {
+  test(`清理残片：${restore ? '准备放回笔记时' : '放入新版后'}，核对临时目录里的原件时用户在原处另存`, t => {
     const { run, model, root, upgrade } = lab(t);
     expect(run());
     const first = restore ? note : read(model);
     upgrade('models.md');
     const hook = restore ? `${noLinks('ENOTSUP')}
-      once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
-      once('writeFileSync', copyingModel, write => { write(); afterPlacement(); });` : `
-      once('linkSync', (_, src, dest) => dest === model, link => { link(); afterPlacement(); });`;
+      once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); watchOriginal(); });` : `
+      once('linkSync', (_, src, dest) => dest === model, link => {
+        link();
+        once('readFileSync', (_, p) => p === model, read => { const placed = read(); watchOriginal(); return placed; });
+      });`;
     const out = expect(run(restore ? ['--uninstall'] : [], `${hook}
-      function afterPlacement() {
-        once('readFileSync', (_, p) => p === model, read => {
-          const placed = read();
-          once('readFileSync', (_, p) => basename(p) === 'models.md' && basename(dirname(p)).startsWith('.botschool-'), readHeld => {
-            const bytes = readHeld();
-            const next = join(home, '另存');
-            fs.writeFileSync(next, '第二次保存'); fs.renameSync(next, model);
-            return bytes;
-          });
-          return placed;
+      function watchOriginal() {
+        once('readFileSync', (_, p) => basename(p) === 'models.md' && basename(dirname(p)).startsWith('.botschool-'), readHeld => {
+          const bytes = readHeld();
+          ${saveAgain}
+          return bytes;
         });
       }`), 1);
+    if (restore) assert.match(out, /模拟硬链接失败：ENOTSUP/);
     assert.equal(read(model), '第二次保存');
     const [work] = workDirs(root);
     assert.ok(work && existsSync(join(work, 'models.md')), '第一次的内容丢了。\n' + out);
@@ -600,35 +612,131 @@ for (const restore of [false, true]) {
   });
 }
 
-test('复核：复制恢复后最后一次查看原件时另存，第一次笔记也应留在磁盘上', t => {
+test('复核：无法硬链接，安装器退出时用户再次另存，第一次笔记也应留在磁盘上', t => {
   const { run, root, model } = lab(t);
   expect(run());
   const out = expect(run(['--uninstall'], `${noLinks('ENOTSUP')}
-    once('renameSync', (_, p) => p === model, (move, src, held) => {
-      fs.writeFileSync(src, note);
-      move();
-      once('writeFileSync', copyingModel, write => {
-        write();
-        // 复制放回时验证一次，清理原件前再次验证。等后一次读取完成才另存。
-        let reads = 0;
-        once('readFileSync', (_, p) => p === model && ++reads === 2, read => {
-          const bytes = read();
-          once('lstatSync', (_, p) => p === held, stat => {
-            const next = join(home, '另存笔记');
-            fs.writeFileSync(next, '第二次保存');
-            fs.renameSync(next, model);
-            return stat();
-          });
-          return bytes;
-        });
-      });
+    once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
+    process.once('exit', () => {
+      assert.ok(!fs.existsSync(model));
+      ${saveAgain}
     });`), 1);
-  assert.match(out, /命中测试点：lstatSync/);
+  assert.match(out, /模拟硬链接失败：ENOTSUP/);
   assert.equal(read(model), '第二次保存');
   assert.ok(JSON.stringify(snapshot(root)).includes(hash(note)), '第二次保存还在，但安装目录中找不到第一次笔记。\n' + out);
   const held = out.match(/保留的原件：([^\r\n]+)/)?.[1];
   assert.ok(held, out);
   assert.equal(read(held), note);
+});
+
+test('无法硬链接：不能在原处建空文件再复制，两次笔记都要保留', t => {
+  const { run, root, model } = lab(t);
+  expect(run());
+  const second = '第二次保存';
+  const out = expect(run(['--uninstall'], `${noLinks('ENOTSUP')}
+    once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
+    function save() {
+      fs.writeFileSync(model, ${JSON.stringify(second)});
+      fs.writeSync(2, '原处读回：' + fs.readFileSync(model, 'utf8') + '\\n');
+    }
+    // 旧实现一建好空文件就保存；不建空文件时在退出前完成同一次保存。
+    process.once('exit', save);
+    once('openSync', (_, p, flags) => p === model && flags === 'wx', open => {
+      const fd = open();
+      process.off('exit', save);
+      save();
+      return fd;
+    });`), 1);
+  assert.match(out, /模拟硬链接失败：ENOTSUP/);
+  assert.ok(out.includes(`原处读回：${second}`), out);
+  const held = out.match(/保留的原件：([^\r\n]+)/)?.[1];
+  assert.ok(held && read(held) === note, out);
+  assert.equal(read(model), second, out);
+  assert.doesNotMatch(out, /命中测试点：openSync/);
+  assert.deepEqual(workDirs(root), [dirname(held)]);
+});
+
+test('无法硬链接：编辑器用移走前打开的文件保存，清理时不能删掉唯一的笔记', t => {
+  const { run, model, upgrade } = lab(t);
+  expect(run());
+  upgrade('models.md');
+  const out = expect(run([], `${noLinks('ENOTSUP')}
+    once('renameSync', (_, p) => p === model, (move, src, held) => {
+      const editor = fs.openSync(src, 'r+');
+      move();
+      // 新版放不进去，触发原件恢复。
+      once('openSync', (_, p, flags) => p === model && flags === 'wx', () => { throw new Error('模拟新版写入失败'); });
+      function save() {
+        // 编辑器只认识原来的文件句柄。最后一次核对结束后、实际删除前保存并关好文件。
+        fs.ftruncateSync(editor, 0);
+        fs.writeFileSync(editor, note);
+        fs.fsyncSync(editor);
+        fs.closeSync(editor);
+        fs.writeSync(2, '原件读回：' + fs.readFileSync(held, 'utf8') + '\\n');
+      }
+      // 如果安装器选择留下原件，编辑器仍要完成同一次保存。
+      process.once('exit', save);
+      once('unlinkSync', (_, p) => p === held, remove => {
+        process.off('exit', save);
+        save();
+        remove();
+      });
+    });`), 1);
+  assert.match(out, /模拟硬链接失败：ENOTSUP[\s\S]*模拟新版写入失败/);
+  assert.ok(out.includes(`原件读回：${note}`), out);
+  onlyBackup(out, model, note);
+  assert.doesNotMatch(out, /命中测试点：unlinkSync/);
+});
+
+test('无法硬链接：进程中断后检查和重装都要指出唯一的笔记在哪', t => {
+  const { run, root, model } = lab(t);
+  expect(run());
+  const stopped = run(['--uninstall'], `${noLinks('ENOTSUP')}
+    once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
+    once('linkSync', (_, src, dest) => dest === model, link => {
+      try { link(); } finally { process.kill(process.pid, 'SIGKILL'); }
+    });`);
+  assert.notEqual(stopped.status, 0);
+  assert.match(stopped.output, /命中测试点：linkSync[\s\S]*模拟硬链接失败：ENOTSUP/);
+  assert.ok(!existsSync(model));
+  const [work] = workDirs(root);
+  assert.ok(work, stopped.output);
+  const held = join(work, 'models.md');
+  assert.equal(read(held), note);
+  const before = snapshot(root);
+  const check = expect(run(['--check']), 1);
+  assert.ok(check.includes(work) && check.includes('缺少文件：models.md'), check);
+  assert.deepEqual(snapshot(root), before);
+  for (const out of [expect(run([], noLinks('ENOTSUP'))), expect(run(['--check']))]) {
+    assert.ok(out.includes(work) && out.includes('备份文件夹'), out);
+  }
+  assert.equal(read(held), note);
+  assert.deepEqual(workDirs(root), [work]);
+});
+
+test('无法硬链接：另存同内容的新文件要保留原件，正常重试和卸载不再多留一份', t => {
+  const { run, root, model, upgrade } = lab(t);
+  expect(run());
+  const old = read(model);
+  upgrade('models.md');
+  const hook = noLinks('ENOTSUP');
+  const out = expect(run([], `${hook}
+    once('renameSync', (_, p) => p === model, move => {
+      const next = join(home, '另存');
+      fs.copyFileSync(model, next);
+      fs.writeSync(2, '另存文件编号：' + fs.lstatSync(next, { bigint: true }).ino + '\\n');
+      fs.renameSync(next, model);
+      move();
+    });`), 1);
+  const held = onlyBackup(out, model, old);
+  assert.equal(out.match(/另存文件编号：(\d+)/)?.[1], String(lstatSync(held, { bigint: true }).ino));
+  for (let i = 0; i < 3; i++) {
+    assert.ok(expect(run([], hook)).includes(dirname(held)));
+    assert.ok(expect(run(['--check'])).includes(dirname(held)));
+    assert.deepEqual(workDirs(root), [dirname(held)]);
+  }
+  expect(run(['--uninstall'], hook));
+  assert.deepEqual(snapshot(root), { [basename(dirname(held))]: { 'models.md': hash(old) } });
 });
 
 test('清理残片：磁盘写满后又无法查询残片长度，先说明磁盘空间不够', t => {
@@ -665,7 +773,7 @@ test('清理残片：等待已超时，不再重试这个目录或为别处继�
     process.on('exit', () => fs.writeSync(2, '等待次数：' + waits + '，首个目录尝试次数：' + attempts + '\\n'));
     syncBuiltinESMExports();`), 1);
   assert.match(out, /BotSchool：模拟磁盘满/);
-  assert.equal(read(model), old);
+  onlyBackup(out, model, old);
   assert.match(out, /等待次数：1，首个目录尝试次数：1\b/);
 });
 
@@ -729,16 +837,72 @@ test('不支持硬链接：复制失败前文件已被用户替换，两份内�
   assert.equal(read(model), note);
 });
 
-test('不支持硬链接：放回时复制结果和原件不一致，保留原件并指出位置', t => {
+test('不支持硬链接：放回时原处已有另一份内容，两份都保留并指出位置', t => {
   const { run, model } = lab(t);
   expect(run());
   const result = run(['--uninstall'], `${noLinks('EPERM')}
     once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
-    once('writeFileSync', copyingModel, (_, fd) => fs.writeSync(fd, '另一份内容'));`);
+    once('linkSync', (_, src, dest) => dest === model, link => {
+      fs.writeFileSync(model, '另一份内容', { flag: 'wx' });
+      link();
+    });`);
   const held = expect(result, 1).match(/保留的原件：([^\r\n]+)/)?.[1];
   assert.ok(held, result.output);
   assert.equal(read(held), note);
   assert.equal(read(model), '另一份内容');
+});
+
+test('不支持硬链接：发布新版时复制结果不一致，保留原件并指出位置', t => {
+  const { run, model, upgrade } = lab(t);
+  expect(run());
+  const old = read(model);
+  upgrade('models.md');
+  const out = expect(run([], `${noLinks('EPERM')}
+    once('writeFileSync', copyingModel, (_, fd) => fs.writeSync(fd, '另一份内容'));`), 1);
+  assert.match(out, /放入文件时内容发生变化/);
+  const held = out.match(/保留的原件：([^\r\n]+)/)?.[1];
+  assert.ok(held, out);
+  assert.equal(read(held), old);
+  assert.equal(read(model), '另一份内容');
+});
+
+test('备份提醒：列出教材子目录的备份，忽略同名格式的链接、文件和无关目录', t => {
+  const { run, home, root } = lab(t);
+  expect(run());
+  const dir = join(root, 'role-skills', 'risk-review');
+  const name = '.botschool-12345678-1234-4567-89ab-123456789ab';
+  const work = join(dir, name + '0');
+  const link = join(root, name + '1');
+  const file = join(root, name + '2');
+  const other = join(root, '.botschool-notes');
+  mkdirSync(work);
+  writeFileSync(join(work, 'SKILL.md'), note);
+  symlinkSync(home, link, linkType);
+  writeFileSync(file, note);
+  mkdirSync(other);
+  for (const flags of [['--check'], [], ['--dry-run']]) {
+    const out = expect(run(flags));
+    assert.equal(out.split(work).length, 2, out);
+    for (const ignored of [link, file, other]) assert.ok(!out.includes(ignored), out);
+    assert.equal(read(join(work, 'SKILL.md')), note);
+    assert.equal(read(file), note);
+    assert.ok(lstatSync(link).isSymbolicLink());
+  }
+});
+
+test('备份提醒：清单本身已移走，检查和重装也要先指出备份位置', t => {
+  const { run, root, manifest } = lab(t);
+  expect(run());
+  const work = join(root, '.botschool-12345678-1234-4567-89ab-123456789abc');
+  mkdirSync(work);
+  copyFileSync(manifest, join(work, marker));
+  unlinkSync(manifest);
+  const before = snapshot(root);
+  for (const flags of [['--check'], []]) {
+    const out = expect(run(flags), 1);
+    assert.ok(out.includes(work) && out.includes('找不到有效的 BotSchool 安装清单'), out);
+    assert.deepEqual(snapshot(root), before);
+  }
 });
 
 test('检查个人改动仍返回 1，说明有意修改可以忽略，缺件不这样提示', t => {

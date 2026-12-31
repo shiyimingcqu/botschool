@@ -208,6 +208,16 @@ function fingerprint(path, info = stat(path)) {
   return info.isFile() ? hash(readFileSync(path)) : '非普通文件';
 }
 
+// 只看教材所在目录的下一层，不打开备份，也不跟随链接。
+function warnBackups(parent) {
+  if (!stat(parent)?.isDirectory()) return;
+  for (const name of readdirSync(parent)) {
+    if (!/^\.botschool-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(name)) continue;
+    const path = join(parent, name);
+    if (stat(path)?.isDirectory()) console.log(`提醒：这个备份文件夹可能有上次留下的原件，请打开核对：${path}`);
+  }
+}
+
 // 清单记录工具装的内容；expected 另记这次应当保留的个人修改，用于结束前逐项复查。
 function plan({ root, check, remove, allowDowngrade }, installed) {
   const { saved = {}, materialVersion, raw } = installed ?? {};
@@ -228,11 +238,17 @@ function plan({ root, check, remove, allowDowngrade }, installed) {
   const expected = new Map();
   const changes = [];
   const issues = [];
+  const checked = new Set([root]); // 根目录已在读取清单前检查。
   for (const file of new Set([...files, ...Object.keys(saved)])) {
     if (remove && !Object.hasOwn(saved, file)) continue;
     const obsolete = !files.includes(file);
     checkDirs(root, posix.dirname(file));
     const path = join(root, file);
+    const parent = dirname(path);
+    if (installed && !checked.has(parent)) {
+      warnBackups(parent);
+      checked.add(parent);
+    }
     const original = installed && identity(path);
     const before = original && fingerprint(path, original);
     expected.set(file, before);
@@ -370,7 +386,7 @@ function writeNew(path, bytes, mode) {
   return own;
 }
 
-// link 和 wx 都拒绝覆盖。两条路径都确认文件放好了，调用方才可以移除原件。
+// 只发布安装器新建的文件。放回原件不能用这里的复制方式。
 function place(source, path, own, digest) {
   let placed = own;
   const changed = () => new Error(`放入文件时内容发生变化，请核对：${path}`);
@@ -393,7 +409,7 @@ function apply(root, { file, before, original, text, partial }, digest) {
   const path = join(root, file);
   if (!before) mkdirSync(dirname(path), { recursive: true });
   // 用同一目录下独占的临时文件夹保存原件。rename 只用来移入空位置；
-  // 放回和发布都通过 place，原路径被重新创建时不会覆盖。
+  // 放回只用硬链接，原路径被重新创建时不会覆盖。
   // Windows 的 mkdtemp 对长路径有限制，改用排他创建的随机目录。
   const work = join(dirname(path), `.botschool-${randomUUID()}`);
   mkdirSync(work);
@@ -449,15 +465,14 @@ function apply(root, { file, before, original, text, partial }, digest) {
           cleanupNotes.add(`存放原件的位置已经变了，无法放回 ${path}。请核对：${held}`);
         } else {
           const saved = fingerprint(held);
-          const restored = place(held, path, movedId, saved);
-          // 复制出的文件随时可能被另存替换，最后一次检查也挡不住。保留用户改过或换过的原件。
-          const keep = !same(restored, movedId) && (saved !== before || !same(movedId, original));
+          // 编辑器可能继续写入已打开的原件，也可能在原处另存。只有硬链接能让
+          // 两个名字指向同一个文件。建不了链接就保留原件，不在原处建空文件复制。
+          linkSync(held, path);
           retryCleanup(() => {
-            checkHeld(movedId, saved, restored, saved);
-            if (!keep) unlinkSync(held);
+            checkHeld(movedId, saved, movedId, saved);
+            unlinkSync(held);
           });
-          if (keep) cleanupNotes.add(`已把副本放回原处。请核对保留的原件：${held}`);
-          else moved = false;
+          moved = false;
         }
       } catch {
         cleanupNotes.add(`无法安全放回 ${path}，没有覆盖现有文件。请核对保留的原件：${held}`);
@@ -634,6 +649,8 @@ function run(opts, stage) {
     if (check) throw new Error('尚未安装 build-team。');
     return console.log('尚未安装，无需卸载。');
   }
+  // 中断时清单本身也可能被移到了备份里。
+  if (current) warnBackups(root);
   const installed = current ? load(root) : undefined;
   if (!remove) warnDuplicates(opts.platform, root);
   const { changes, issues, retired, expected } = plan(opts, installed);
