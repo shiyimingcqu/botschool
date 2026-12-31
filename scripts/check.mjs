@@ -203,6 +203,24 @@ function checkScenes(js) {
   }
 }
 
+function promptDiff(expected, actual) {
+  // 按 Unicode 码点计数，避免把扩展汉字或 emoji 拆成两个字符。
+  const want = Array.from(expected);
+  const got = Array.from(actual);
+  let at = 0;
+  while (at < want.length && want[at] === got[at]) at++;
+
+  const spaces = { ' ': '␠', '\n': '\\n', '\t': '\\t', '\u3000': '全角空格', '\u00a0': '不换行空格' };
+  const visible = ch => spaces[ch] ?? ch;
+  function excerpt(chars) {
+    const before = chars.slice(Math.max(0, at - 10), at).map(visible).join('');
+    const after = chars.slice(at + 1, at + 11).map(visible).join('');
+    const here = at === chars.length ? '文本结束' : visible(chars[at]);
+    return `${at > 10 ? '…' : ''}${before}【${here}】${after}${chars.length > at + 11 ? '…' : ''}`;
+  }
+  return `首处差异在第 ${at + 1} 个字符（␠ 为空格，\\n 为换行）\n  预期：${excerpt(want)}\n  实际：${excerpt(got)}`;
+}
+
 function checkPrompts() {
   // README 是用户复制的原文；ENROLL 说明接手流程，只引用交班前缀。
   const source = blocks.find(b => b.file === 'README.md' && b.section === '一条提示词入学');
@@ -212,7 +230,10 @@ function checkPrompts() {
   if (!source?.lines.join('\n').trim()) return error('README.md', source?.line ?? 1, '缺少入学提示词原文');
   const prompt = source.lines.join('\n');
   const compare = (file, line, text, prefix = '') => {
-    if (text !== prefix + prompt) error(file, line, `入学提示词与 README.md:${source.line} 不一致${prefix ? '（含交班前缀）' : ''}`);
+    const expected = prefix + prompt;
+    if (text === expected) return;
+    const note = prefix ? '（含交班前缀，从交班句开头计数）' : '';
+    error(file, line, `入学提示词与 README.md:${source.line} 不一致${note}，${promptDiff(expected, text)}`);
   };
   for (const copy of pagePrompts) compare(copy.file, copy.line, copy.text);
   for (const block of blocks) {
