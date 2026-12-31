@@ -45,7 +45,7 @@ h2 i{font-size:.62em;margin-right:14px;vertical-align:middle}
 .person b{display:block;font-size:18px}
 .avatar{width:120px;height:130px;display:block;margin:auto}
 small{display:block;font-size:14px;margin-top:14px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
 .record{background:#302458;color:white}
 .record strong{color:var(--y);display:block;font-size:34px}
 #more .pair{align-items:stretch;margin:22px 0}
@@ -107,10 +107,20 @@ h1{font-size:13vw;margin:18px 0}
 <small>动画演示，非实际运行画面。模型按成本分档。实际方案由你批准。</small>
 </div></section>
 <section class="pair"><div><h2><i>02</i>你点头，它带队一直干</h2>
-<p>领导 bot 派活、检查结果，交一件接一件。员工卡住了先找领导。领导解决不了，或需要你拍板，才来找你。</p></div>
+<p>领导 bot 派活、检查结果，交一件接一件。员工卡住了先找领导。领导解决不了，或需要你拍板，才来找你。</p>
+<figure class="bs-scene" data-bs-scene="wall" role="img"
+  aria-label="动画演示：开发小人撞上写着“报错”的砖墙，领导小人赶来把墙推倒，开发小人高兴地跳起来。">
+  <div class="bs-stage" aria-hidden="true"></div>
+  <figcaption>动画演示</figcaption>
+</figure></div>
 <article class="record"><strong>一天 100 多条派活</strong>大部分交接和返工都没惊动主人。<small>来源：一个真实项目的派活记录。这里展示的是课程经验的来源，不代表学员成绩。</small></article></section>
 <section id="more"><h2><i>03</i>不加钱，也能扩团队</h2>
 <p>有合适的账号，就能请外援。两项接入都在实验中，派活前先确认材料能外发，并去掉敏感信息。</p>
+<figure class="bs-scene" data-bs-scene="team" role="img"
+  aria-label="动画演示：六个 Dot 小黑球各举着一件活，Muse 举着“免费版”牌子加入团队，大家一起庆祝。">
+  <div class="bs-stage" aria-hidden="true"></div>
+  <figcaption>动画演示</figcaption>
+</figure>
 <div class="pair">
 <article><span data-kind="dot"></span><h3>ChatGPT Dot</h3>
 <p>需要能用 Dot 的 ChatGPT 套餐。六个 GPT-6.2 Astra 子代理一起上，走 Dot 单独的额度，不占你的 Codex 额度。</p>
@@ -136,6 +146,7 @@ h1{font-size:13vw;margin:18px 0}
 <div class="actions"><a href="https://github.com/shiyimingcqu/botschool/blob/main/试课记录.md">试课记录 ↗</a><a href="https://github.com/shiyimingcqu/botschool">GitHub 仓库 ↗</a></div></footer>
 </main>
 <script src="cast.js"></script>
+<script src="scenes.js"></script>
 <script>
 const M = (kind,role,tier,skill)=>({kind,role,tier,skill});
 const TEAMS = {
