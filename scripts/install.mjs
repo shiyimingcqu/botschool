@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   closeSync, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync,
-  renameSync, rmdirSync, rmSync, unlinkSync, writeFileSync,
+  renameSync, rmdirSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { basename, dirname, join, posix, relative, resolve } from 'node:path';
@@ -131,6 +131,8 @@ export const materialSources = files.map(sourceOf);
 const marker = '.botschool-install.json';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const stat = path => lstatSync(path, { throwIfNoEntry: false });
+const identity = path => lstatSync(path, { bigint: true, throwIfNoEntry: false });
+const same = (a, b) => a && b && a.dev === b.dev && a.ino === b.ino;
 
 function material(file) {
   const source = sourceOf(file);
@@ -180,7 +182,8 @@ function safeFile(file) {
 
 function load(root) {
   const path = join(root, marker);
-  if (stat(path)?.isFile()) {
+  const markerId = identity(path);
+  if (markerId?.isFile()) {
     const raw = readFileSync(path, 'utf8');
     let parsed;
     try { parsed = JSON.parse(raw); } catch { /* 不接管损坏的安装目录 */ }
@@ -193,14 +196,13 @@ function load(root) {
       if (new Set([...paths].map(file => file.toUpperCase())).size !== paths.size) {
         throw new Error('安装清单里有路径只差大小写，已停止。');
       }
-      return { saved, materialVersion, raw };
+      return { saved, materialVersion, raw, markerId };
     }
   }
   throw new Error(`已有同名目录，找不到有效的 BotSchool 安装清单。请先核对或移走该目录，未改动：${root}`);
 }
 
-function fingerprint(path) {
-  const info = stat(path);
+function fingerprint(path, info = stat(path)) {
   if (!info) return undefined;
   if (info.isSymbolicLink()) throw new Error(`目标是链接，已停止：${path}`);
   return info.isFile() ? hash(readFileSync(path)) : '非普通文件';
@@ -231,7 +233,8 @@ function plan({ root, check, remove, allowDowngrade }, installed) {
     const obsolete = !files.includes(file);
     checkDirs(root, posix.dirname(file));
     const path = join(root, file);
-    const before = installed ? fingerprint(path) : undefined;
+    const original = installed && identity(path);
+    const before = original && fingerprint(path, original);
     expected.set(file, before);
     const text = remove || obsolete ? undefined : material(file);
     const digest = text === undefined ? undefined : hash(text);
@@ -251,12 +254,12 @@ function plan({ root, check, remove, allowDowngrade }, installed) {
       delete next[file];
       expected.set(file, undefined);
       if (before && check) issues.push(`多出的旧版文件：${file}`);
-      else if (before) changes.push({ file, before });
+      else if (before) changes.push({ file, before, original });
       continue;
     }
     if (check) issues.push(`${before ? '需要更新' : '缺少文件'}：${file}`);
     else {
-      changes.push({ file, before, text });
+      changes.push({ file, before, original, text });
       next[file] = digest;
       expected.set(file, digest);
     }
@@ -264,7 +267,7 @@ function plan({ root, check, remove, allowDowngrade }, installed) {
   const updated = remove ? undefined : manifest(next, version);
   expected.set(marker, updated && hash(updated));
   if (!check && updated !== raw) {
-    changes.push({ file: marker, before: raw && hash(raw), text: updated });
+    changes.push({ file: marker, before: raw && hash(raw), original: installed?.markerId, text: updated });
   }
   const retired = Object.keys(saved).filter(file => !Object.hasOwn(next, file));
   return { changes, issues, retired, expected };
@@ -277,38 +280,109 @@ function verifyFiles(root, expected) {
   }
 }
 
-// link 和 wx 都拒绝覆盖。复制时保留独占创建的文件句柄，这样写入中断后
-// 可以辨认自己的残片，不能仅凭目标路径存在就删除它。
-function place(source, path) {
-  try { return linkSync(source, path); } catch (error) {
-    if (!['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS'].includes(error.code)) throw error;
-  }
-  const info = stat(source);
-  if (!info?.isFile()) throw new Error(`无法复制非普通文件：${source}`);
-  const bytes = readFileSync(source);
-  const fd = openSync(path, 'wx', info.mode & 0o777);
-  try {
-    writeFileSync(fd, bytes);
-  } catch (error) {
-    const own = fstatSync(fd, { bigint: true });
-    const current = lstatSync(path, { bigint: true, throwIfNoEntry: false });
-    if (current?.isFile() && current.dev === own.dev && current.ino === own.ino && current.size < bytes.length) {
-      const part = readFileSync(path);
-      if (part.length < bytes.length && part.equals(bytes.subarray(0, part.length))) {
-        // 复用卸载时的移走、复查和删除，避免核对完直接删掉刚保存的内容。
-        apply(dirname(path), { file: basename(path), before: hash(part), partial: own });
-      }
-    }
-    throw error;
-  } finally { closeSync(fd); }
-  // 写完后才发现的差异也可能是用户刚保存的，不能再按半截文件清理。
-  const digest = hash(bytes);
-  if (fingerprint(path) !== digest || fingerprint(source) !== digest) {
-    throw new Error(`复制期间文件发生变化，请核对：${path}`);
+// 每次命令共用重试时限。清理出错先记下来，等最初的错误报完再告诉用户。
+const cleanupNotes = new Set();
+const retryLimit = 750;
+let waitLeft = retryLimit, retryUntil;
+
+function cleanup(path, action) {
+  try { action(); } catch (error) {
+    const hint = ['EPERM', 'EBUSY'].includes(error.code) ? '请先关闭占用它的程序。' : '';
+    cleanupNotes.add(`没能清理这个位置。${hint}请核对并备份自己的文件，再移走确认不需要的临时内容：${path}`);
   }
 }
 
-function apply(root, { file, before, text, partial }) {
+function retryCleanup(action) {
+  for (let delay = 20; ; delay *= 2) {
+    try { return action(); } catch (error) {
+      if (!['ENOTEMPTY', 'EPERM', 'EBUSY'].includes(error.code) || delay > 160 || delay > waitLeft) throw error;
+      const now = performance.now();
+      retryUntil ??= now + retryLimit;
+      if (now + delay > retryUntil) throw error;
+      waitLeft -= delay;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+      if (performance.now() >= retryUntil) throw error;
+    }
+  }
+}
+
+function removeEmpty(path, own, { required = false, check } = {}) {
+  retryCleanup(() => {
+    check?.();
+    const current = identity(path);
+    if (!current && !required) return;
+    if (!current?.isDirectory() || !same(current, own)) throw new Error(`文件夹已被替换：${path}`);
+    rmdirSync(path); // 只删空目录。即使等了一会儿，里面的新文件也绝不动。
+  });
+}
+
+// 读完后再看一次。读到的内容可能属于刚被换走的文件，也可能在读取时已被改写。
+function matchesFile(path, own, digest, current = identity(path)) {
+  if (!current?.isFile() || !same(current, own) || fingerprint(path, current) !== digest) return false;
+  const after = identity(path);
+  return same(current, after) && after.size === current.size &&
+    after.mtimeNs === current.mtimeNs && after.ctimeNs === current.ctimeNs;
+}
+
+function discard(path, own, digest, check) {
+  retryCleanup(() => {
+    check?.();
+    const current = identity(path);
+    if (!current) return;
+    if (!matchesFile(path, own, digest, current)) throw new Error(`文件已被改动：${path}`);
+    unlinkSync(path);
+  });
+}
+
+// 从独占创建的句柄记下文件身份。Windows 上即使 unlink 成功，未关的句柄
+// 也可能让父目录暂时删不掉，所以先关，再移走、复查和删除半截文件。
+function writeNew(path, bytes, mode) {
+  const fd = openSync(path, 'wx', mode);
+  let own, failure, written;
+  try {
+    own = fstatSync(fd, { bigint: true });
+    writeFileSync(fd, bytes);
+  } catch (error) {
+    failure = error;
+    // 只有写入失败才可能留下半截文件。关掉句柄后，用户可能已把它改短。
+    if (own) cleanup(path, () => { written = fstatSync(fd, { bigint: true }).size; });
+  }
+  try { closeSync(fd); } catch (error) {
+    if (failure) cleanupNotes.add(`关闭文件时也出了错，请核对：${path}`);
+    else failure = error;
+  }
+  if (failure) {
+    cleanup(path, () => {
+      const current = identity(path);
+      if (!current) return;
+      if (!current.isFile() || !same(current, own) || current.size !== written || written >= bytes.length) throw failure;
+      const part = readFileSync(path);
+      if (BigInt(part.length) !== written || !part.equals(bytes.subarray(0, part.length))) throw failure;
+      apply(dirname(path), { file: basename(path), before: hash(part), original: own, partial: true });
+    });
+    throw failure;
+  }
+  return own;
+}
+
+// link 和 wx 都拒绝覆盖。两条路径都确认文件放好了，调用方才可以移除原件。
+function place(source, path, own, digest) {
+  let placed = own;
+  const changed = () => new Error(`放入文件时内容发生变化，请核对：${path}`);
+  try { linkSync(source, path); } catch (error) {
+    if (!['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS'].includes(error.code)) throw error;
+    const info = identity(source);
+    if (!info?.isFile() || !same(info, own)) throw changed();
+    const bytes = readFileSync(source);
+    if (hash(bytes) !== digest) throw changed();
+    placed = writeNew(path, bytes, Number(info.mode & 0o777n));
+    if (!matchesFile(source, own, digest)) throw changed();
+  }
+  if (!matchesFile(path, placed, digest)) throw changed();
+  return placed;
+}
+
+function apply(root, { file, before, original, text, partial }, digest) {
   const dir = posix.dirname(file);
   checkDirs(root, dir);
   const path = join(root, file);
@@ -318,48 +392,67 @@ function apply(root, { file, before, text, partial }) {
   // Windows 的 mkdtemp 对长路径有限制，改用排他创建的随机目录。
   const work = join(dirname(path), `.botschool-${randomUUID()}`);
   mkdirSync(work);
+  const workId = identity(work);
   const held = join(work, basename(path));
   const temp = join(work, '.new.tmp');
   const changed = () => new Error(`操作期间文件发生变化，已停止：${path}`);
-  let moved = false;
-  try {
-    if (text !== undefined) writeFileSync(temp, text, { flag: 'wx' });
+  function checkWork() {
     checkDirs(root, dir);
-    if (fingerprint(path) !== before) throw changed();
+    if (!same(identity(work), workId)) throw changed();
+  }
+  let moved = false, movedId = original, tempId;
+  try {
+    if (text !== undefined) tempId = writeNew(temp, Buffer.from(text));
+    checkWork();
     if (before) {
+      if (!matchesFile(path, original, before) || stat(held)) throw changed();
       renameSync(path, held);
       moved = true;
-      checkDirs(root, dir);
-      if (partial) {
-        const actual = lstatSync(held, { bigint: true });
-        if (actual.dev !== partial.dev || actual.ino !== partial.ino) throw changed();
-      }
-      if (fingerprint(held) !== before) throw changed();
+      checkWork();
+      // 编辑器可能恰好用另一个文件替换了目标。只能放回刚移走的那份。
+      movedId = identity(held);
+      // 普通卸载只需在删除前检查一次。更新和清理半截文件要先确认可以继续。
+      if ((tempId || partial) && !matchesFile(held, original, before, movedId)) throw changed();
     }
-    if (text !== undefined) place(temp, path);
-    else if (stat(path)) throw changed();
+    if (text !== undefined) {
+      if (!matchesFile(temp, tempId, digest)) throw changed();
+      place(temp, path, tempId, digest);
+    } else if (stat(path)) throw changed();
     if (moved) {
-      if (fingerprint(held) !== before) throw changed();
-      unlinkSync(held);
+      if (partial) {
+        // 半截文件已经移开，删不掉就留在这里，不能放回去挡住外层恢复原件。
+        cleanup(held, () => discard(held, original, before, checkWork));
+      } else {
+        if (!matchesFile(held, original, before)) throw changed();
+        unlinkSync(held);
+      }
       moved = false;
     }
   } catch (error) {
     if (moved) {
       try {
-        checkDirs(root, dir);
-        place(held, path);
-        unlinkSync(held);
-        moved = false;
+        checkWork();
+        if (!same(identity(held), movedId)) {
+          cleanupNotes.add(`存放原件的位置已经变了，无法放回 ${path}。请核对：${held}`);
+        } else {
+          const saved = fingerprint(held);
+          const restored = place(held, path, movedId, saved);
+          // 原件可能包含用户刚保存的内容。每次删之前都要确认原处仍有这份内容。
+          discard(held, movedId, saved, () => {
+            checkWork();
+            if (!matchesFile(path, restored, saved)) throw changed();
+          });
+          moved = false;
+        }
       } catch {
-        const reason = error.code === 'EEXIST' ? '操作期间文件发生变化。' : '';
-        throw new Error(`${reason}无法安全放回 ${path}，没有覆盖现有文件。请核对保留的原件：${held}`);
+        cleanupNotes.add(`无法安全放回 ${path}，没有覆盖现有文件。请核对保留的原件：${held}`);
       }
     }
     if (error.code === 'EEXIST') throw changed();
     throw error;
   } finally {
-    if (stat(temp)) unlinkSync(temp);
-    if (!moved) rmdirSync(work);
+    if (tempId) cleanup(temp, () => discard(temp, tempId, digest, checkWork));
+    if (!moved) cleanup(work, () => removeEmpty(work, workId, { check: () => checkDirs(root, dir) }));
   }
 }
 
@@ -370,7 +463,11 @@ function prune(root, retired, remove) {
   }
   for (const dir of [...dirs].sort((a, b) => b.length - a.length)) {
     checkDirs(root, dir);
-    try { rmdirSync(join(root, dir)); } catch (error) {
+    const path = join(root, dir);
+    try {
+      const own = identity(path);
+      if (own && !readdirSync(path).length) removeEmpty(path, own, { check: () => checkDirs(root, dir) });
+    } catch (error) {
       if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
     }
   }
@@ -381,53 +478,95 @@ function prune(root, retired, remove) {
 function acquire(root) {
   const lock = join(dirname(root), '.build-team.botschool.lock');
   const host = hash(hostname()).slice(0, 16);
-  const busy = () => new Error(`另一个安装正在进行，稍后再试。若上次被强行结束，请先确认没有安装或卸载在运行，再手动移走这个占位文件夹：${lock}`);
+  const busy = new Error(`另一个安装正在进行，稍后再试。若上次被强行结束，请先确认没有安装或卸载在运行，再手动移走这个占位文件夹：${lock}`);
+  const lockNote = `没能清理占位文件夹。请先确认没有安装或卸载在运行，再核对并移走它：${lock}`;
+  function removeOwner(path, own, parent, required = false) {
+    function check() {
+      if (!same(identity(lock), parent)) throw busy;
+    }
+    removeEmpty(path, own, { required, check });
+  }
   try {
     mkdirSync(lock);
   } catch (error) {
     if (error.code !== 'EEXIST') throw error;
     try {
-      if (!stat(lock)?.isDirectory()) throw busy();
+      const previous = identity(lock);
+      if (!previous?.isDirectory()) throw busy;
       const entries = readdirSync(lock);
       const match = entries[0]?.match(/^([a-f0-9]{16})-(\d+)-([a-f0-9-]{36})$/);
-      if (entries.length !== 1 || !match || match[1] !== host) throw busy();
+      if (entries.length !== 1 || !match || match[1] !== host) throw busy;
       const pid = Number(match[2]);
-      if (!Number.isInteger(pid) || pid <= 0 || pid > 0x7fffffff) throw busy();
+      if (!Number.isInteger(pid) || pid <= 0 || pid > 0x7fffffff) throw busy;
+      let exited = false;
       try {
         process.kill(pid, 0); // 只询问进程是否存在，不发送信号
-        throw busy();
       } catch (err) {
-        if (err.code !== 'ESRCH') throw busy();
+        exited = err.code === 'ESRCH';
       }
+      if (!exited) throw busy;
       const old = join(lock, entries[0]);
-      if (!stat(old)?.isDirectory()) throw busy();
-      rmdirSync(old);
-      rmdirSync(lock);
-      mkdirSync(lock);
+      const oldId = identity(old);
+      if (!oldId?.isDirectory()) throw busy;
+      // 这里的 ENOENT 不能当成功，否则两个进程都会以为自己拿到了占位。
       const leftover = `${root}.${match[3]}.tmp`;
-      if (stat(leftover)) console.log(`上次安装中断，临时文件夹已保留，请自行核对：${leftover}`);
-    } catch { throw busy(); }
+      const hasLeftover = stat(leftover);
+      removeOwner(old, oldId, previous, true);
+      removeEmpty(lock, previous, { required: true });
+      mkdirSync(lock);
+      if (hasLeftover) console.log(`上次安装中断，临时文件夹已保留，请自行核对：${leftover}`);
+    } catch (cause) {
+      if (cause === busy || ['ENOENT', 'EEXIST', 'ENOTEMPTY'].includes(cause.code)) throw busy;
+      cleanupNotes.add(lockNote);
+      throw cause;
+    }
   }
   const id = randomUUID();
   const owner = join(lock, `${host}-${process.pid}-${id}`);
-  try { mkdirSync(owner); } catch (error) {
-    rmdirSync(lock);
+  const lockId = identity(lock);
+  let ownerId;
+  function release() {
+    try {
+      if (ownerId) removeOwner(owner, ownerId, lockId);
+      removeEmpty(lock, lockId);
+    } catch {
+      cleanupNotes.add(lockNote);
+    }
+  }
+  try {
+    mkdirSync(owner);
+    ownerId = identity(owner);
+  } catch (error) {
+    release();
     throw error;
   }
-  return {
-    stage: `${root}.${id}.tmp`,
-    release() { rmdirSync(owner); rmdirSync(lock); },
-  };
+  return { stage: `${root}.${id}.tmp`, release };
 }
 
 function firstInstall(root, stage, changes, expected) {
   mkdirSync(stage);
+  const dirs = new Map([[stage, identity(stage)]]);
+  const written = new Map();
+  function checkParents(path) {
+    if (path === stage) return;
+    const parent = dirname(path);
+    checkParents(parent);
+    if (!same(identity(parent), dirs.get(parent))) throw new Error(`临时文件夹已被替换：${parent}`);
+  }
   let published = false;
   try {
     for (const { file, text } of changes) {
+      checkDirs(stage, posix.dirname(file));
+      let parent = stage;
+      for (const part of file.split('/').slice(0, -1)) {
+        parent = join(parent, part);
+        if (!dirs.has(parent)) {
+          mkdirSync(parent);
+          dirs.set(parent, identity(parent));
+        }
+      }
       const path = join(stage, file);
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, text, { flag: 'wx' });
+      written.set(file, writeNew(path, Buffer.from(text)));
     }
     verifyFiles(stage, expected);
     if (stat(root)) throw new Error(`安装期间出现同名目录，未覆盖：${root}`);
@@ -440,20 +579,31 @@ function firstInstall(root, stage, changes, expected) {
     // POSIX rename 会替换空目录。Node 没有目录的排他改名接口，先独占建目录，
     // 再挂入备好的清单和文件，入口最后出现。中途失败可据清单补齐缺件。
     mkdirSync(root);
-    try { place(join(stage, marker), join(root, marker)); } catch (error) {
-      try { rmdirSync(root); } catch { /* 只移除空目录 */ }
+    const rootId = identity(root);
+    const publish = file => place(join(stage, file), join(root, file), written.get(file), expected.get(file));
+    try { publish(marker); } catch (error) {
+      cleanup(root, () => removeEmpty(root, rootId));
       throw error;
     }
     for (const file of files) {
       checkDirs(root, posix.dirname(file));
       mkdirSync(dirname(join(root, file)), { recursive: true });
-      place(join(stage, file), join(root, file));
+      publish(file);
     }
   } catch (error) {
     if (error.code === 'EEXIST') throw new Error(`安装期间文件发生变化，未覆盖：${error.dest ?? error.path ?? root}`);
     throw error;
   } finally {
-    if (!published) rmSync(stage, { recursive: true, force: true });
+    if (!published) {
+      // 按创建记录逐项核对，绝不遍历删除临时目录里后来出现的东西。
+      for (const [file, own] of written) {
+        const path = join(stage, file);
+        cleanup(path, () => discard(path, own, expected.get(file), () => checkParents(path)));
+      }
+      for (const [path, own] of [...dirs].reverse()) {
+        cleanup(path, () => removeEmpty(path, own, { check: () => checkParents(path) }));
+      }
+    }
   }
 }
 
@@ -483,11 +633,13 @@ function run(opts, stage) {
     firstInstall(root, stage, changes, expected);
   } else {
     for (const change of changes) {
-      apply(root, change);
+      apply(root, change, expected.get(change.file));
+      if (cleanupNotes.size) return;
       if (!remove && change.text === undefined) console.log(`已清理旧版文件：${change.file}`);
     }
     prune(root, retired, remove);
   }
+  if (cleanupNotes.size) return;
   verifyFiles(root, expected);
   if (remove) {
     console.log('已卸载未修改的文件。');
@@ -516,11 +668,17 @@ function main() {
 // 被检查脚本导入时不启动安装。npx 的入口可能是指向本文件的链接。
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { main(); } catch (error) {
-    if (['ERR_ACCESS_DENIED', 'EACCES', 'EPERM', 'EBUSY'].includes(error.code)) {
+    if (error.code === 'ENOSPC' && error.syscall) {
+      console.error('BotSchool：磁盘空间不够，请腾出空间后重试。');
+    } else if (['ERR_ACCESS_DENIED', 'EACCES', 'EPERM', 'EBUSY'].includes(error.code)) {
       console.error(`BotSchool：操作失败，请先检查你有没有访问权限，再看文件或文件夹是否被其他程序占用。位置：${error.dest ?? error.path ?? error.resource ?? '当前目录'}`);
     } else {
       console.error(`BotSchool：${error.message}`);
     }
+    process.exitCode = 1;
+  }
+  for (const note of cleanupNotes) {
+    console.error(`BotSchool：${note}`);
     process.exitCode = 1;
   }
 }
