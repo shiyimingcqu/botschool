@@ -11,9 +11,11 @@ const task = 'templates/任务单.md';
 const small = 'build-team/role-skills/small-task/SKILL.md';
 const manual = 'templates/lead-bot-team/SKILL.md';
 const setup = 'platforms/orca-setup.md';
+const proposal = 'templates/方案.md';
+const ledger = 'templates/记账.md';
 const lessons = ['1-接任务', '2-定架构', '3-建bot', '4-配skill', '5-派活验收', '6-复盘']
   .map(name => `course/${name}.md`);
-const sources = ['ENROLL.md', ...lessons, skill, job, task, small, setup,
+const sources = ['ENROLL.md', ...lessons, skill, job, task, small, setup, proposal, ledger,
   'build-team/roles.md', 'build-team/models.md', 'build-team/踩坑经验.md', manual];
 
 // 按实际文件名逐段查，Windows 上也能发现大小写错误。只认普通文件和目录。
@@ -67,6 +69,31 @@ function fields(lines, quote = false) {
   });
 }
 
+function checkWorkflow(docs, error) {
+  const enroll = docs.get('ENROLL.md');
+  const prep = enroll.find(r => /^4\. \*\*备好拆队 skill/.test(r.text));
+  if (!prep || !['--check', 'build-team/models.md', 'build-team/roles.md', 'build-team/role-skills/'].every(s => prep.text.includes(s))) {
+    error(prep ?? enroll[0], '复用前要核对配套教材，不能只看安装记录和入口文件。');
+  }
+
+  for (const [file, heading] of [['ENROLL.md', /^## 先守/], [skill, /^## 0\./], [manual, /^## 接到任务/]]) {
+    const part = section(docs.get(file), heading);
+    const rule = part.find(r => r.text.includes('先盘点')) ?? part[0] ?? docs.get(file)[0];
+    if (!rule.text.includes('四项没答齐只问缺项，不说人数、不出初案、不组队')) {
+      error(rule, '四项没答齐前，只问缺项，先别定人或出方案。');
+    }
+    if (!/提交后.*是否批准这份方案开工？.*没明确批准就等/.test(rule.text)) {
+      error(rule, '交方案后要单独问是否批准，没明确批准就等。');
+    }
+  }
+  const practice = section(docs.get(setup), /^## 8\./);
+  for (const row of practice) {
+    if (/不知道[^。；]{0,16}(?:也算答|就先按|就定)/.test(row.text)) {
+      error(row, '不知道剩余额度时，请主人说清余额或用到哪算停，不能替主人定额度。');
+    }
+  }
+}
+
 function checkFields(docs, error) {
   const at = file => ({ file, line: 1 });
   const plan = section(docs.get(skill), /^## 6\.\s/);
@@ -76,9 +103,25 @@ function checkFields(docs, error) {
   const original = fields(plan, true);
   const copy = /照抄\s*`build-team\/SKILL\.md`\s*第\s*6\s*步/;
 
+  const roleFields = ['名字', '负责什么', '能改哪里', '不许碰什么', '谁验收它', '模型', '技能（skill）'];
+  const modelFields = ['岗位', '最常做的活', '级别', '首选模型和强度', '为什么', '谁顶替', '什么情况升档 / 降档'];
   const table = plan.find(r => /^\d+\. 一张表：/.test(r.text));
-  if (!table?.text.split(/[：；]/)[1].split('、').includes('能改哪里')) {
-    error(table ?? plan[0] ?? at(skill), '第 6 步方案表缺少“能改哪里”。');
+  const columns = table?.text.split(/[：；]/)[1].split('、') ?? [];
+  compare(table ?? plan[0] ?? at(skill), '第 6 步方案表的项目', roleFields, columns);
+  // 只对照表头。正文、其他表格或示例里也可能提到同一个字段。
+  function header(file, expected) {
+    const lines = docs.get(file);
+    const row = lines.find(r => r.text.startsWith('|') && r.text.split('|')[1].trim() === expected[0]);
+    const fields = row?.text.trim().slice(1, -1).split('|').map(s => s.trim()) ?? [];
+    compare(row ?? lines[0], `${expected[0]}表的表头`, expected, fields);
+  }
+  header(proposal, roleFields);
+  header(proposal, modelFields);
+  header('build-team/models.md', modelFields);
+  header(ledger, ['日期', '活', '谁做', '模型', '干活用时', '等待用时', '返工次数', '版本和留档位置', '谁验的', '验收结果', '证据或没试的原因', '没做好的原因']);
+  const first = docs.get(proposal)[0];
+  if (!/主人确认.*剩余额度.*快.*平衡.*省.*做到什么程度.*能用多少.*用完怎么办/.test(first.text)) {
+    error(first, '方案第一行应留出主人确认的四项和用完额度后的安排。');
   }
   for (const file of ['build-team/roles.md', manual]) {
     const header = docs.get(file).find(r => /^\|\s*(岗位|bot)\s*\|/.test(r.text));
@@ -172,7 +215,7 @@ function checkReferences(docs, error, baseDir = root) {
   // 依次读同一行的文件名和步号。“第 0 步”既可能指 models.md，也可能指 SKILL.md。
   const token = /`([^`]+)`|\]\(([^)\s]+)\)|(配置(?:到)?)?第\s*(\d+)(?:\s*(?:到|至|[-~])\s*(\d+))?\s*步|[。；！？]|((?:build-team|course|templates|platforms|skills-catalog)\/[\p{L}\d_./-]+?\.md)/gu;
   for (const [file, lines] of docs) {
-    if (file === setup) continue; // 只用向导的标题核对入学时引用的配置步骤。
+    if (file === setup) continue; // 向导里有用户路径；这里只用标题核对配置步骤。
     for (const row of lines) {
       let target = file;
       // 外部网址可能也以 skills-catalog/README.md 结尾，不能截下来当本地文件。
@@ -239,6 +282,7 @@ export function checkCourse(texts = readCourse()) {
     docs.set(file, rows(file, text ?? ''));
   }
   checkFields(docs, error);
+  checkWorkflow(docs, error);
   checkReferences(docs, error);
   return errors;
 }
@@ -249,5 +293,5 @@ if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
   if (errors.length) {
     for (const message of errors) console.error(message);
     process.exitCode = 1;
-  } else console.log('教材检查通过：岗位说明、任务单、文件与步号、求助原文。');
+  } else console.log('教材检查通过：入学、方案、岗位说明、任务单、记账、文件与步号、求助原文。');
 }

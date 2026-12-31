@@ -39,9 +39,17 @@ npx https://github.com/shiyimingcqu/botschool/archive/refs/tags/v0.1.2.tar.gz co
 
 Orca 只给指定的 bot 装：把 `codex` 换成 `orca --dir "领导 bot 的家目录"`，引号里填实际路径。已下载仓库的，也可以在仓库里运行 `node scripts/install.mjs codex`。
 
-在命令末尾加 `--check` 核对教材文件，加 `--dry-run` 预览要写的文件，加 `--uninstall` 卸载。更新时用这里最新的命令，里面的版本号会变。更新和卸载都会保留并列出你改过的教材。遇到已有的同名文件夹，工具会先核对安装记录，确认不了就停下。
+在原安装命令末尾加 `--check` 核对教材文件，加 `--dry-run` 预览要写的文件，加 `--uninstall` 卸载。每次选一种，保留原来的平台和目录。预览比核对多算一份安装记录。更新时用这里最新的命令，里面的版本号会变。更新和卸载都会保留并列出你改过的教材。遇到已有的同名文件夹，工具会先核对安装记录，确认不了就停下。
 
 在仓库根目录运行 `node scripts/doctor.mjs`（安装包里的命令叫 `botschool-doctor`），就能检查 Node.js、Git、十个平台和建队教材。支持 Claude Code、Codex、反重力、OpenCode、OpenClaw、WorkBuddy、Cursor、Gemini CLI、GitHub Copilot CLI 和 Orca，只用其中一个就行。要查某个 Orca 助手的教材，加 `--orca-dir "助手的家目录"`；要看完整结果，加 `--json`。
+
+只运行过上面的 npx 命令，检查工具不会常驻电脑。没下载仓库也能这样查：
+
+```sh
+npx --package=https://github.com/shiyimingcqu/botschool/archive/refs/tags/v0.1.2.tar.gz botschool-doctor
+```
+
+看到“还没有可检查的平台”，说明工具没找到客户端。先用原安装命令加 `--check` 核对文件，再开新对话确认 AI 能找到建队技能。工具不会检查你有没有登录。
 
 **装好后，还要把上面的[入学提示词](#一条提示词入学)发给你的领导 AI**，告诉它 `build-team` 已经装好。工具只装建队技能和配套资料，六节课仍要读，带队手册还要按你的情况填写。
 
@@ -53,7 +61,9 @@ Orca 只给指定的 bot 装：把 `codex` 换成 `orca --dir "领导 bot 的家
 
 你答了，它再定几个 bot、每个干什么、任务多难、用什么模型、装哪些 skill（技能包），列成一份方案给你批准。见 [build-team](build-team/SKILL.md)。
 
-批准前，可以在仓库根目录运行 `node scripts/plan-check.mjs plan.md`，装了命令也可以运行 `botschool-plan plan.md`，把 `plan.md` 换成你的方案文件路径。它会按行指出分工、模型、技能和验收安排里可能漏写或写错的地方，不会改动原文。
+批准前，请领导 AI 照仓库里的 `templates/方案.md` 写好方案，告诉你文件存在哪。可以在仓库根目录运行 `node scripts/plan-check.mjs plan.md`，也可以把上面 npx 检查命令末尾的 `botschool-doctor` 换成 `botschool-plan plan.md`。把 `plan.md` 换成实际方案路径，路径里有空格就加双引号。
+
+它会按行指出分工、模型、技能和验收安排里可能漏写或写错的地方，不会改动原文。即使显示“0 处错误”，也要看提醒：没认出岗位表就没法逐岗查。请你再核对每个人能改哪里、额度是否说清，最后由你批准开工。
 
 一个真实项目一天有 100 多条派活，大部分交接和返工都没惊动主人。数字来自该项目的派活记录，不代表学员成绩。
 
@@ -130,7 +140,7 @@ Claude Code、Codex、反重力、OpenCode 的带队方式相同：临时子 age
 
 ## 修改内容
 
-提交前，在仓库根目录运行 `node scripts/check.mjs`，无需安装依赖。如果检查报错，按提示的文件名和行号修改后再运行一次。
+提交前，在仓库根目录运行 `node scripts/check.mjs` 和 `node scripts/check-course.mjs`，无需安装依赖。如果检查报错，按提示的文件名和行号修改后再运行一次。
 
 改了随安装包一起发的教材，就要升版本号。先用 `node scripts/release.mjs patch --dry-run` 预览，确认后去掉 `--dry-run`，就会一起更新 `package.json` 和文档里的下载地址。`patch` 把最后一位加一；换成 `minor` 会把中间一位加一、最后一位归零，也可以直接填更高的版本号（如 `1.2.3`）。改完再跑一次检查。工具不会替你提交、打标签或推送。
 

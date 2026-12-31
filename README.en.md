@@ -41,9 +41,17 @@ You can also replace `codex` with [`openclaw`](platforms/openclaw.md), [`workbud
 
 For Orca, install it only for the bot you choose: replace `codex` with `orca --dir "the lead bot's home folder"`, with the real path in the quotes. If you already downloaded the repository, you can also run `node scripts/install.mjs codex` inside it.
 
-Add `--check` to verify the course files, `--dry-run` to preview the files it would write, and `--uninstall` to remove the skill. To update, use the newest command from the repository — the version number in it changes. Updates and uninstalls keep any course materials you edited, and list them for you. If a folder with the same name already exists, the tool checks its install record first and stops if it can't confirm what it found.
+Add `--check` to verify the course files, `--dry-run` to preview the files it would write, or `--uninstall` to remove the skill. Keep the original platform and folder. The preview also counts the install record. To update, use the newest command from the repository — the version number in it changes. Updates and uninstalls keep any course materials you edited, and list them for you. If a folder with the same name already exists, the tool checks its install record first and stops if it can't confirm what it found.
 
 Run `node scripts/doctor.mjs` from the repository root (or `botschool-doctor` if installed) to check Node.js, Git, ten platforms, and the build-team files. You only need one platform: Claude Code, Codex, Antigravity, OpenCode, OpenClaw, WorkBuddy, Cursor, Gemini CLI, GitHub Copilot CLI, or Orca. Add `--orca-dir "the bot's home folder"` to check a specific Orca bot's files, or `--json` for the full results.
+
+Running npx above leaves no permanent commands on your path. To check without downloading the repository, run:
+
+```sh
+npx --package=https://github.com/shiyimingcqu/botschool/archive/refs/tags/v0.1.2.tar.gz botschool-doctor
+```
+
+“还没有可检查的平台” means the tool couldn't find a client. Add `--check` to the original install command to verify the files, then start a new chat to confirm your AI can find the skill. The tool doesn't check sign-in status.
 
 **After installation, send the [enrollment prompt](#enroll-with-one-prompt) to your lead AI** and tell it `build-team` is already installed. The tool only installs the team-building skill and its supporting files. Your bot still needs to read the six lessons and fill in the handbook for your team.
 
@@ -55,7 +63,9 @@ Before building anything, the lead checks which models you've connected, how man
 
 Once you answer, the lead decides how many bots to use, what each one does, how hard each job is, which model to use and which skills to install. You get a plan to approve. See [build-team](build-team/SKILL.md).
 
-Before you approve, run `node scripts/plan-check.mjs plan.md` from the repository root or `botschool-plan plan.md` if you installed the command, replacing `plan.md` with the path to your plan. It flags possible mistakes and gaps in roles, models, skills and review assignments by line number, and leaves your file unchanged.
+Before approving, ask the lead to fill in the repository's `templates/方案.md` and tell you where it saved the file. Run `node scripts/plan-check.mjs plan.md` from the repository root, or replace `botschool-doctor` at the end of the npx check above with `botschool-plan plan.md`. Replace `plan.md` with the actual path in double quotes if it contains spaces.
+
+It flags possible mistakes and gaps in roles, models, skills and review assignments by line number, and leaves your file unchanged. Read warnings even with 0 errors: if it couldn't find the role table, it couldn't check individual roles. Review each person's allowed files and the agreed budget yourself before approving work.
 
 For context: one real project logged over 100 assignments in a single day, and most of the hand-offs and rework never reached the owner. That number comes from that project's assignment records; it is not a student result.
 
@@ -136,7 +146,7 @@ A first-version draft. Trial results and known shortcomings are recorded in the 
 
 ## Changing things
 
-Before submitting changes, run `node scripts/check.mjs` in the repository root; no dependencies need installing. If the check reports errors, fix them by the file names and line numbers it gives, then run it again.
+Before submitting changes, run `node scripts/check.mjs` and `node scripts/check-course.mjs` in the repository root; no dependencies need installing. If the checks report errors, fix them by the file names and line numbers they give, then run them again.
 
 When you change materials the installer copies, bump the version. Preview the changes with `node scripts/release.mjs patch --dry-run`, then remove `--dry-run` to update `package.json` and the download links together. `patch` increases the last number. Use `minor` to increase the middle number and reset the last to zero, or enter a higher version such as `1.2.3`. Run the check again afterward. The tool leaves commits, tags, and pushes to you.
 

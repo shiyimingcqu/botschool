@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkCourse, checkInstalled, readCourse } from './check-course.mjs';
+import { checkPlan } from './plan-check.mjs';
 
 const original = readCourse();
 const skill = 'build-team/SKILL.md';
@@ -119,6 +120,61 @@ test('小活技能不能另贴一段旧规矩', () => {
 
 const manual = 'templates/lead-bot-team/SKILL.md';
 const small = 'build-team/role-skills/small-task/SKILL.md';
+const proposal = 'templates/方案.md';
+const ledger = 'templates/记账.md';
+
+test('交方案不能漏掉验收人、模型或技能，即使其他地方提过', () => {
+  for (const field of ['谁验收它', '模型', '技能（skill）']) {
+    const copy = edit(skill, /^2\. 一张表：.*$/m, line => line.replace(`、${field}`, ''));
+    fails(copy, skill, new RegExp(`方案表.*${field}`));
+  }
+});
+
+test('方案模板与建队和选模型的两张表一致，第一行留给主人确认的条件', () => {
+  assert.ok(original.has(proposal), '缺少方案模板');
+  for (const field of ['能改哪里', '谁验收它', '技能（skill）', '谁顶替', '级别']) {
+    fails(edit(proposal, `| ${field} |`, '| 备注 |'), proposal, new RegExp(field));
+  }
+  fails(edit(proposal, /^/, '# 先上两个人\n'), proposal, /第一行/);
+  fails(edit('build-team/models.md', '| 谁顶替 |', '| 备注 |'), 'build-team/models.md', /谁顶替/);
+});
+
+test('从模板填出一份方案，方案检查能读出四个决定、岗位和模型', () => {
+  const text = original.get(proposal);
+  assert.ok(text, '缺少可填写的方案模板');
+  const filled = text.replace(/^.*$/m, '主人确认：剩余额度 40 次，平衡，内部演示，最多用 8 次，用完停下问。')
+    .replace(/^\|(?:\s*\|){7}\s*$/m, '| 撰写员 | 写小计 | 练习目录 | 真数据 | 领队 | 低档（型号待定） | small-task |')
+    .replace(/^\|(?:\s*\|){7}\s*$/m, '| 撰写员 | 按公式算数 | A1 | 低档（型号待定），默认 | 公式已给 | 停下等 | 连续算错两次升档 |');
+  assert.deepEqual(checkPlan(filled), []);
+  assert.ok(checkPlan(filled.replace('| 领队 |', '| 撰写员 |')).some(i => /不能验收自己的活/.test(i.message)));
+});
+
+test('记账时要留得下版本、位置和验收结果，不能只写验收人', () => {
+  assert.ok(original.has(ledger), '记账模板没有参加检查');
+  for (const field of ['版本和留档位置', '验收结果', '证据或没试的原因']) {
+    fails(edit(ledger, `| ${field} |`, '| 备注 |'), ledger, new RegExp(field));
+  }
+});
+
+test('入学核对已有技能，不能只凭入口文件和安装记录就复用', () => {
+  const copy = edit('ENROLL.md', /^4\. \*\*备好拆队 skill\*\*.*$/m,
+    '4. **备好拆队 skill**：有 `.botschool-install.json` 且 `SKILL.md` 可读就直接用。');
+  fails(copy, 'ENROLL.md', /核对.*教材/);
+});
+
+test('Orca 练手时不能把不知道当作回答，也不能替主人定额度', () => {
+  const setup = 'platforms/orca-setup.md';
+  for (const bad of ['答“不知道/就按建议”也算答', '建议：不知道就先按“只用一小部分”规划。']) {
+    fails(edit(setup, /$/, `\n${bad}`), setup, /额度/);
+  }
+});
+
+test('手册、入学和建队都要等答齐后再定人，单独请主人批准', () => {
+  for (const file of [manual, 'ENROLL.md', skill]) {
+    fails(edit(file, '四项没答齐只问缺项，不说人数、不出初案、不组队', '先列人数'), file, /四项/);
+    fails(edit(file, /提交后[^。]*批准[^。]*。/, '没回就开工。'), file, /批准/);
+  }
+});
 
 test('交方案的表也要列能改哪里，岗位说明有这一项不能替它过关', () => {
   fails(edit(skill, '名字、负责什么、能改哪里、', '名字、负责什么、'), skill, /方案表.*能改哪里/);
