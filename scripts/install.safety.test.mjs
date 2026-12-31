@@ -395,9 +395,13 @@ for (const partial of [true, false]) {
 test('清理残片：首装失败，读完待删文件时用户刚保存笔记', t => {
   const { run, dir } = lab(t);
   const out = expect(run([], `once('writeFileSync', n => n === 3, ${diskFull});
-    once('readFileSync', (_, p) => basename(p) === 'models.md' && dirname(p).endsWith('.tmp'), (read, p) => {
+    const stagedModel = (_, p) => typeof p === 'string' && basename(p) === 'models.md' && dirname(p).endsWith('.tmp');
+    once('readFileSync', stagedModel, (read, p) => {
       const bytes = read(); fs.writeFileSync(p, note); return bytes;
-    });`), 1);
+    });
+    // 有些 Node 版本加载模块时会用 URL 读文件。这里主动读一次，让其他版本也能测到。
+    fs.readFileSync(new URL(import.meta.url));`), 1);
+  assert.match(out, /命中测试点：writeFileSync/);
   assert.match(out, /命中测试点：readFileSync/);
   assert.match(out, /BotSchool：模拟磁盘满/);
   const stages = readdirSync(dir).filter(name => name.endsWith('.tmp'));
@@ -1067,26 +1071,42 @@ test('指定目录：盘根只预览，模拟没有同名文件夹，必须拒�
 });
 
 test('补充：第二个待卸载文件在复查前变成文件链接，应停止并保留笔记', t => {
-  const { home, run, role } = lab(t);
+  const { home, root, run, model, role } = lab(t);
   expect(run());
-  const mine = join(home, '用户笔记.md');
+  const notes = join(home, '我的笔记');
+  mkdirSync(notes);
+  const mine = join(notes, '用户笔记.md');
+  const link = join(home, '临时文件链接');
   const original = read(role);
+  const third = join(root, '踩坑经验.md');
+  const untouched = read(third);
   writeFileSync(mine, note);
+  let target = mine;
   try {
-    symlinkSync(mine, join(home, '临时文件链接'), 'file');
+    symlinkSync(target, link, 'file');
   } catch (error) {
-    if (error.code === 'EPERM') return t.skip('本机没有创建文件符号链接的权限');
-    throw error;
+    if (process.platform !== 'win32' || error.code !== 'EPERM') throw error;
+    // Windows 的目录联接也会让 lstat 报告这是链接，不需要创建文件链接的权限。
+    target = notes;
+    symlinkSync(target, link, 'junction');
+    t.diagnostic('本机没有创建文件链接的权限，用指向笔记文件夹的目录联接复查。');
   }
   // 原件现会先移到独占的保留目录；仍在第一份教材真正删除后替换第二份。
   const result = run(['--uninstall'], `once('unlinkSync', (_, p) => basename(p) === 'models.md', remove => {
     remove(); const path = join(root, 'roles.md');
     fs.renameSync(path, join(home, '原件.md'));
     fs.renameSync(join(home, '临时文件链接'), path);
+    once('readFileSync', (_, p) => p === path, () => assert.fail('不应顺着链接读取笔记'));
   })`);
-  assert.match(expect(result, 1), /链接/);
+  const out = expect(result, 1);
+  assert.ok(!existsSync(model), out);
+  assert.ok(lstatSync(role).isSymbolicLink(), out);
+  assert.equal(realpathSync.native(role), realpathSync.native(target));
   assert.equal(read(mine), note);
   assert.equal(read(join(home, '原件.md')), original);
+  assert.equal(read(third), untouched);
+  assert.doesNotMatch(out, /已卸载|命中测试点：readFileSync/);
+  assert.match(out, /BotSchool：.*链接.*已停止：.*roles\.md/);
 });
 
 test('补充：卸载第三份时被占用，重试能完成并保留用户修改和额外文件', t => {

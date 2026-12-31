@@ -318,6 +318,8 @@ function removeEmpty(path, own, { required = false, check } = {}) {
 
 // 读完后再看一次。读到的内容可能属于刚被换走的文件，也可能在读取时已被改写。
 function matchesFile(path, own, digest, current = identity(path)) {
+  // 链接也会被下面的普通文件检查拦住，先说明停止的原因。
+  if (current?.isSymbolicLink()) throw new Error(`文件变成了链接，已停止：${path}`);
   if (!current?.isFile() || !same(current, own) || fingerprint(path, current) !== digest) return false;
   const after = identity(path);
   return same(current, after) && after.size === current.size &&
