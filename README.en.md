@@ -31,6 +31,8 @@ OpenClaw's official docs describe long-lived agents, but we haven't tried that p
 
 ### Optional: install the team-building skill yourself first
 
+Before installing, updating, or uninstalling the skill, save your changes and close any editors that have these course files open.
+
 If your AI gets blocked downloading or storing the course materials, open a terminal and run this line (you need Node.js 20 or newer, which includes npx). This example is for Codex; for Claude Code replace the final `codex` with `claude-code`, for Antigravity with `antigravity`, for OpenCode with `opencode`.
 
 ```

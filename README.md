@@ -29,6 +29,8 @@ OpenClaw 官方文档说明能建长期 agent（能长期干活的 AI），我�
 
 ### 可选：自己先装好建队技能
 
+安装、更新或卸载前，请先保存改动，关掉正在编辑这些教材文件的编辑器。
+
 如果 AI 下载或存放教材时被拦住，你可以在电脑上打开终端，复制下面一行运行（需要 Node.js 20 或更新版本，自带 npx）。这是 Codex 的例子；用 Claude Code 就把最后的 `codex` 换成 `claude-code`，反重力换成 `antigravity`，OpenCode 换成 `opencode`。
 
 ```sh

@@ -199,7 +199,20 @@ function load(root) {
       return { saved, materialVersion, raw, markerId };
     }
   }
-  throw new Error(`已有同名目录，找不到有效的 BotSchool 安装清单。请先核对或移走该目录，未改动：${root}`);
+  if (!markerId) {
+    // 卸载后可能只剩子目录里的原件。没有清单时只查本版已知的教材目录，根目录已查过。
+    for (const dir of new Set(files.map(file => posix.dirname(file)))) {
+      if (dir === '.') continue;
+      const parent = join(root, dir);
+      try {
+        checkDirs(root, dir);
+        warnBackups(parent);
+      } catch {
+        console.log(`提醒：无法安全检查这个位置是否有备份：${parent}`);
+      }
+    }
+  }
+  throw new Error(`已有同名目录，找不到有效的 BotSchool 安装清单。未改动：${root}\n请先核对里面的文件。要重装，请把整个 build-team 文件夹移到别处保管，再重新安装。不要删除这个文件夹或里面的备份。`);
 }
 
 function fingerprint(path, info = stat(path)) {
