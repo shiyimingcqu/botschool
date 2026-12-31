@@ -6,7 +6,7 @@ Owner's answers:
 
 Two bots take turns on a single kiosk. First try a long item name. The desk staff will print the notices. Do not begin before approval.
 
-| Bot | Work | Must avoid | Checked by | Skills | Model | Rationale | Fallback |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Leo | Choose an example and verify the notice | Publishing | Owner | build-team | Rain, high | Similar items share names | Fog |
-| Bea | Write the notice | Personal details | Leo | small-task | Fog, low | The kiosk has a fixed format | Rain |
+| Bot | Work | Must avoid | Checked by | Skills | Model | Rationale | Fallback | Allowed files |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Leo | Choose an example and verify the notice | Publishing | Owner | build-team | Rain, high | Similar items share names | Fog | Read only |
+| Bea | Write the notice | Personal details | Leo | small-task | Fog, low | The kiosk has a fixed format | Rain | Notice draft |

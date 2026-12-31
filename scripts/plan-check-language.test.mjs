@@ -300,3 +300,50 @@ test('Who 配 Role 时按人名查，Model reason 排在模型前也能分别检
   one(plan.replace('Crate sizes vary | Elm', 'Crate sizes vary | '), 'Count apples', 'error', /Mo.*model/);
   one(plan.replace('Crate sizes vary', ''), 'Count apples', 'warning', /Mo.*why/);
 });
+
+const form = readFileSync(new URL('../templates/方案.md', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const filled = form.replace(/^.+/, '主人确认：还剩六成，平衡，内部试用，最多花 8 元，用完停下问。')
+  .replace('| | | | | | | |', '| 阿青 | 复算总数 | 只读 | 原始记录 | 主人 | Pine | verify-numbers |')
+  .replace('| | | | | | | |', '| 阿青 | 核对金额 | B2 | Pine | 跨月要去重 | Elm | 差额大时升档 |');
+const ledger = `Owner confirmed: 80 credits left, balanced, internal use, spend up to 8 credits, then stop.
+
+| Name | Job | Can edit | Off limits | Checked by | Model | Skills | Backup |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Amy | Check totals | Read only | Raw data | Ben | Elm | verify-numbers | Pine |
+| Ben | Draft notes | notes.md | Raw data | Amy | Pine | small-task | Elm |`;
+
+test('范围：空白方案模板不报，开始填写后仍查空行和待填的决定', () => {
+  assert.deepEqual(checkPlan(form), []);
+  assert.deepEqual(checkPlan(filled), []);
+  assert.ok(checkPlan(form.replace('**目标**：', '**目标**：核账')).some(i => i.line === 1 && i.level === '错误'));
+  assert.ok(checkPlan(form.replace('| | | | | | | |', '| 阿青 | | | | | | |')).some(i => i.line === 11 && /缺模型/.test(i.message)));
+});
+
+test('范围：删掉能改哪里整列只在表头提醒，不能拿禁区代替', () => {
+  const missing = filled.replace(' 能改哪里 |', '').replace('|---|', '|').replace(' 只读 |', '');
+  one(missing, '| 名字 |', '提醒', /能改哪里/);
+  assert.deepEqual(checkPlan(filled.replace('能改哪里', '允许修改的文件')), []);
+});
+
+test('范围：英文两人共用一条表头提醒，能认常见写法', () => {
+  const missing = ledger.replace(' Can edit |', '').replace(' --- |', '').replace(' Read only |', '').replace(' notes.md |', '');
+  one(missing, '| Name |', 'warning', /can edit/);
+  for (const label of ['Can edit', 'Allowed files', 'What they can change', 'Write access', 'Edit scope']) {
+    assert.deepEqual(checkPlan(ledger.replace('Can edit', label)), [], label);
+  }
+});
+
+test('余额不明：建议里的数字、按需和没写上限都只提醒主人确认', () => {
+  for (const words of ['余额不知道，按建议最多花 8 元', '余额未知，按需用', '余额不知道，按建议', '余额不清楚']) {
+    one(filled.replace('还剩六成，平衡，内部试用，最多花 8 元', `${words}，平衡，内部试用`), '主人确认', '提醒', /余额.*停/);
+  }
+  assert.deepEqual(checkPlan(filled.replace('还剩六成', '余额不知道')), []);
+});
+
+test('余额不明：英文建议不当作决定，明确金额和停法才通过', () => {
+  const unknown = ledger.replace('80 credits left', 'quota unknown');
+  for (const words of ['as suggested, spend up to 8 credits', 'follow your recommendation', 'use as needed']) {
+    one(unknown.replace('spend up to 8 credits', words), 'Owner', 'warning', /quota.*limit/);
+  }
+  assert.deepEqual(checkPlan(unknown), []);
+});

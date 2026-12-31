@@ -6,10 +6,10 @@
 
 Two bots take turns with the hotel key reader. A guest checkout needs no separate developer since the desk provides sample cards. Start with an expired card. Get approval before testing.
 
-| Name | Responsibility | Boundaries | Reviewer | Model | Skills |
-| --- | --- | --- | --- | --- | --- |
-| Sal | Choose test cards and check logs | Guest records | Owner | Ash | build-team |
-| Tao | Test the reader | Live keys | Sal | Oak | risk-review |
+| Name | Responsibility | Boundaries | Reviewer | Model | Skills | Can edit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sal | Choose test cards and check logs | Guest records | Owner | Ash | build-team | Test cases |
+| Tao | Test the reader | Live keys | Sal | Oak | risk-review | Read only |
 
 | Role | Routine work | Grade | Model and effort | Why | Fallback | When to switch |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -2,11 +2,11 @@ Owner's choices: 75% of our monthly quota remains; favor speed; ready to hand to
 
 Three people will prepare the rainfall chart. The data and the drawing can be done at the same time. Check a leap year first. We have a printer already. Ask the owner before starting and before handing it over.
 
-| Team member | Assignment | Outside scope | Sign-off by | Skill set |
-| --- | --- | --- | --- | --- |
-| Jules | Plan the sample and check the chart | Editing numbers | Owner | build-team |
-| Sam | Add daily readings | Layout | Jules | verify-numbers |
-| May | Draw the chart | Raw data | Jules | frontend-design |
+| Team member | Assignment | Outside scope | Sign-off by | Skill set | May edit |
+| --- | --- | --- | --- | --- | --- |
+| Jules | Plan the sample and check the chart | Editing numbers | Owner | build-team | Sample list |
+| Sam | Add daily readings | Layout | Jules | verify-numbers | Readings |
+| May | Draw the chart | Raw data | Jules | frontend-design | Chart |
 
 | Team member | Typical jobs | Rating | First choice model / effort | Justification | Stand-in | Change of tier |
 | --- | --- | --- | --- | --- | --- | --- |

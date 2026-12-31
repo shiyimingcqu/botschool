@@ -4,12 +4,12 @@ Owner confirmed: remaining quota 65% / balanced / for daily internal use / spend
 
 Four bots will prepare a count sheet for the greenhouse. The label reader and the weighing station can work separately. We need an independent recount before a packet goes on the discard list.
 
-Bot | Skills | Reviewed by | Off limits | What they do
---- | --- | --- | --- | ---
-Moss | lead-bot-team | Owner | Disposal | Choose the sample and sign off on counts
-Bee | systematic-debugging | Fern | Scales | Match packet labels to rows
-Pip | small-task | Fern | Labels | Convert scale readings to grams
-Fern | verify-numbers, risk-review | Moss | Editing the sheet | Recount a blind sample
+Bot | Skills | Reviewed by | Off limits | What they do | Allowed files
+--- | --- | --- | --- | --- | ---
+Moss | lead-bot-team | Owner | Disposal | Choose the sample and sign off on counts | Sample list
+Bee | systematic-debugging | Fern | Scales | Match packet labels to rows | Packet list
+Pip | small-task | Fern | Labels | Convert scale readings to grams | Weights sheet
+Fern | verify-numbers, risk-review | Moss | Editing the sheet | Recount a blind sample | Read only
 
 Bot | Level | Common work | Primary model + reasoning | Reason | Fallback | Upgrade / downgrade
 --- | --- | --- | --- | --- | --- | ---

@@ -13,14 +13,14 @@ We have six bots. Audio cleanup, caption timing and index repair need different 
 | Sol | Check cuts and permissions | C2 | Quartz, high | A missing credit can block release | Wait for reset | Lower for local copies |
 | Dee | Post a signed batch | C1 | Mist, default | The station has a fixed checklist | Stop and ask | Stop on any mismatch |
 
-| Member | Duties | Boundaries | Who reviews | Model | Installed skills |
-| --- | --- | --- | --- | --- | --- |
-| Ash | Set the order and draft the release list | Publishing | Owner | Quartz | build-team |
-| Jo | Make a clean listening copy | Originals | Sol | Mist | systematic-debugging |
-| Lou | Time captions to the clean copy | Audio edits | Sol | Mist | small-task |
-| Ari | Rebuild the search page | Credits | Sol | Quartz | frontend-design / webapp-testing |
-| Sol | Check a random minute and the credits | Editing recordings | Ash | Quartz | verification-before-completion, risk-review |
-| Dee | Publish approved files and file the receipt | Changing the list | Sol | Mist | run-approved + release-check |
+| Member | Duties | Boundaries | Who reviews | Model | Installed skills | Can edit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ash | Set the order and draft the release list | Publishing | Owner | Quartz | build-team | Release list |
+| Jo | Make a clean listening copy | Originals | Sol | Mist | systematic-debugging | Listening copy |
+| Lou | Time captions to the clean copy | Audio edits | Sol | Mist | small-task | Captions |
+| Ari | Rebuild the search page | Credits | Sol | Quartz | frontend-design / webapp-testing | Search page |
+| Sol | Check a random minute and the credits | Editing recordings | Ash | Quartz | verification-before-completion, risk-review | Read only |
+| Dee | Publish approved files and file the receipt | Changing the list | Sol | Mist | run-approved + release-check | Release folder |
 
 | High-risk action | Drafter | Executor | Reviewer |
 | --- | --- | --- | --- |

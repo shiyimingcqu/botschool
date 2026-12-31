@@ -71,7 +71,7 @@ const onLimit = /(?:用完|耗[尽光完]|花完|用光|见底|不足|不够|超
 function englishAnswers(text) {
   const s = text.toLowerCase().replace(/\s+/g, ' ');
   const parts = s.split(/[;,。/|、]|\.(?=\s|$)/);
-  const unknown = /\b(?:balance|quota|credits?)\b.{0,18}\b(?:unknown|unavailable|not visible|not available|cannot be checked)|\b(?:unknown|unavailable) (?:balance|quota)/.test(s);
+  const unknown = /\b(?:balance|quota|credits?)\b.{0,18}\b(?:unknown|unavailable|not known|not visible|not available|cannot be checked)|\b(?:unknown|unavailable|(?:don['’]t|do not) know(?: the| my)?) (?:balance|quota|credits?)\b/.test(s);
   // 数额、单位和“还剩”可以换序或相隔几个词，但不能从另一句的花费上限借数字。
   const funds = /[%$€£¥]|\b(?:quota|allowance|balance|credits?|calls?|requests?|tokens?|hours?|dollars?|budget)\b/;
   const balance = parts.some(p => {
@@ -90,7 +90,7 @@ function englishAnswers(text) {
   const stop = /\b(?:stop|pause|ask (?:me|first|again|the owner)|wait (?:for|until|till)|switch (?:to|providers?|models?|accounts?|vendors?)|change providers?|check (?:back )?with (?:me|the owner))\b/.test(s);
   const people = /\b(?:bots?|agents?|people|members?|workers?|helpers?|sessions?|assistants?|concurren\w*|parallel|at once|at a time|simultaneously)\b/;
   const all = parts.some(p => !people.test(p) && /\b(?:use (?:it )?all|use (?:the )?(?:full|entire) quota|unlimited|no (?:spending |usage )?limit|use until (?:empty|exhausted))\b/.test(p));
-  const limit = all || parts.some(part => {
+  const capped = parts.some(part => {
     if (people.test(part) && !/[$€£¥]\s*\d|\d\s*(?:%|credits?|calls?|tokens?|requests?|dollars?|hours?)/.test(part)) return false;
     return /\b(?:use|spend|take|consume|set aside|allocate|allow(?:ed|ance)?|budget|spending|usage|cap(?:ped)?|limit)\b(?: (?:up to|no more than|at most|only|a maximum of|limit|cap|of|is|at|to|for this (?:run|task)))?\s*[:=]?\s*(?:[$€£¥]?\s*\d+(?:\.\d+)?(?!\d|\s*(?:bots?|agents?|people|members?|workers?|helpers?|sessions?|assistants?|concurrent|parallel|at once|at a time)\b)|half\b)/.test(part)
       || /\b(?:up to|at most|max(?:imum)?|no more than)\s*(?:[$€£¥]\d|\d+(?:\.\d+)?\s*(?:%|credits?|calls?|tokens?|requests?|dollars?|hours?))/.test(part);
@@ -98,7 +98,7 @@ function englishAnswers(text) {
   const useAll = /\bowner\b/.test(s) && /\bfree (?:tier|model|quota|credits?)\b/.test(s) && all && stop;
   const emptyBalance = /\b(?:balance|quota)\s*[:=]?\s*(?:tbd|tbc|pending|[?_]+|[,;]|$)/.test(s) && !balance && !unknown && !useAll;
   const pending = /\b(?:not (?:yet )?(?:confirmed|asked|answered|checked)|waiting for (?:the )?owner|pending (?:owner|confirmation)|no (?:reply|answer)|tbd|tbc|whatever)\b|\?/.test(s);
-  return { unknown, balance, preference, standard, limit, stop, useAll, emptyBalance, pending };
+  return { unknown, balance, preference, standard, limit: all || capped, capped, stop, useAll, emptyBalance, pending };
 }
 
 // 一项决定可以拆成几行，例如把上限和用完后的做法分开写。
@@ -154,14 +154,19 @@ function checkDecision(lines, { error, warn, say }) {
 
   const en = englishAnswers(text);
   const parts = s.split(/[;,。/|、]/).filter(Boolean);
-  const unknown = en.unknown || /(?:余额|查|额度|剩余|配额).{0,5}(?:不到|不出|不清楚|不知道|不明|未知|不详|不可见|看不到)|查无余额/.test(s);
-  const limit = en.limit || parts.some(hasLimit);
+  const unknown = en.unknown || /(?:余额|查|额度|剩余|配额).{0,5}(?:不到|不出|不清楚|不知道|不明|未知|不详|不可见|看不到)|(?:不知道|查不到|不清楚|看不到)(?:剩余)?(?:余额|额度|配额)|查无余额/.test(s);
   const stop = en.stop || (onLimit.test(s) && !/用完怎么办/.test(s));
   // 主人明确允许把免费额度用到耗尽，也给出了停在哪条线。单写“免费”不够。
   const useAll = /主人.{0,5}(?:决定|确认|说|拍板)/.test(s) && /免费(?:模型|额度|版)/.test(s)
     && /一直用|全部可用|全用/.test(s) && /(?:用完|用尽|耗尽|用光).{0,4}停/.test(s);
 
-  // 余额查不到时，教材允许主人明确给出停在哪条线。光说“你查到的就对”不算。
+  // 余额查不到时，建议里的数字、“按需”或“不限”都不能替主人定上限。
+  const suggested = /(?:按|照|听|采用|跟着)(?:你们?|系统|默认|模型|助手|ai)?的?(?:建议|推荐)|建议(?:最多|用|花|上限)|听你的/.test(s)
+    || /\b(?:suggested|recommended|suggestion|recommendation|as you (?:suggest|recommend))\b/i.test(text);
+  const limit = unknown
+    ? !suggested && (useAll || en.useAll || en.capped || parts.some(p => hasLimit(p) && budgetUnit.test(p)))
+    : en.limit || parts.some(hasLimit);
+  const needsStop = unknown && !(limit && stop);
   const missing = [];
   const emptyBalance = en.emptyBalance || /(?:余额|剩余(?:额度)?|配额|额度):?(?:待确认|待定|待填|_+|没核对|未核对|未确认|[?])/.test(s)
     || parts.some(p => /(?:余额|剩余(?:额度)?|配额|额度):$/.test(p));
@@ -183,9 +188,12 @@ function checkDecision(lines, { error, warn, say }) {
   const unrecognized = parts.some(p => ![preference, standard, onLimit, parallel].some(re => re.test(p)) && !hasBalance(p) && !hasLimit(p));
   // 明说没有问、尚未选，或中文逐项作答时确实少了一整项，才判错。自由表述认不全只提醒。
   const structured = /[\u4e00-\u9fff]/.test(s) && !/[a-z]{3,}/i.test(s.replace(/bots?|demo|tokens?/g, ''));
-  const certain = explicit || (structured && !continued && (!unrecognized || (unknown && !limit)));
+  // 明说把未经核对的结果直接当作确认，仍按原规则报错；上限拿不准时只提醒。
+  const blindConfirmation = /你查到的就对|你查到的就是对的/.test(s);
+  const certain = explicit || (structured && !continued && (needsStop ? blindConfirmation : !unrecognized));
   const what = missing.length ? say(`：${missing.join('、')}`, `: ${missing.join('; ')}`) : '';
   if (certain) error(line, `主人的决定还没写齐${what}。请先问清并写在第一行，再定人数。`, `The owner’s decisions are incomplete${what}. Confirm these answers on the first line before choosing a team size.`);
+  else if (needsStop) warn(line, `余额不清楚，请主人确认还剩多少，或说清这次用到哪里停。请核对${what}。`, `The remaining quota is unknown. Ask the owner to confirm it or set a limit and say what to do when it is reached. Please check${what}.`);
   else warn(line, `开头没认全主人的决定${what}。请核对并把回答写在一起。`, `Please check the owner’s decisions${what}. I could not confirm these details from the opening.`);
 }
 
@@ -197,6 +205,7 @@ const columns = {
   drafter: /^(?:谁起草|起草人|起草者)$/,
   danger: /^(?:危险操作|高风险操作|不可撤销的操作)$/,
   duty: /^(?:(?:主要)?负责(?:什么|内容|事项|的活|的事)?|主责(?:与交付物)?|职责|职责范围|主要职责|主要工作|工作内容|工作职责|岗位职责|分工|任务|做什么|干什么|干的活|要做的事|活)$/,
+  edit: /^(?:(?:能|可以?|允许)(?:改动?|修改|编辑|写入?)(?:的)?(?:哪里|哪儿|什么|哪些|范围|区域|文件|目录|路径|位置)|修改范围|写入范围|权限范围)/,
   guard: /^(?:不许|不能|不准|禁止|别|不碰|不做|不可|不该|边界|红线|禁区|限制)/,
   reviewer: /^(?:(?:由|让|交给)?谁(?:来|负责)?(?:验(?:收)?|查|审(?:核|查)?|复核|复查|检查|把关|评审|测试)(?:它|他|的|我|结果|工作)?|(?:验收|检查|审查|审核|复核|复查|把关|评审|审稿|验证|验)(?:人|者|方|岗|人员|负责人|bot|角色)?|验收的是谁|验收人是谁|查的人|验的人)$/,
   // 先匹配 Model reason 等完整表头，再匹配 Model 开头的模型列。
@@ -217,6 +226,7 @@ const englishColumns = {
   duty: /^(?:(?:main |key |primary )?(?:responsibilit(?:y|ies)|dut(?:y|ies)|tasks?|work|deliverables?|assignment|jobs?)|job description|responsible for|what|what (?:they|it|you)(?:['’]ll| will)? (?:do(?:es)?|owns?|handles?|delivers?)|what to do|does what|does|scope|owns|handles|output)(?: (?:and|&|\/) deliverables?)?$/,
   guard: /^(?:(?:what (?:they |it )?)?(?:must not|mustn['’]t|never|cannot|can['’]t|do not|don['’]t|not to|must avoid)|off[- ]limits|hands off|outside (?:of )?scope|out of (?:scope|bounds)|boundar(?:y|ies)|restrictions?|limits?|forbidden|guardrails?|no[- ]go|avoid|exclusions?)\b/,
   reviewer: /^(?:who (?:reviews?|checks?|verifies|accepts?|approves?|signs off)(?: .*)?|review(?:er|ed by| by)?|checked by|checker|verifier|verified by|accepted by|acceptance(?: by| reviewer)?|approved by|approver|sign[- ]off(?: by)?|signed off by|(?:final|peer) reviewer)$/,
+  edit: /^(?:(?:(?:what|where) (?:they |it )?)?(?:can|may|allowed to) (?:edit|change|modify|write)|(?:editable|writable|allowed) (?:files?|folders?|paths?|directories|changes?|scope)|(?:edit|write|change) (?:scope|access|permissions?)|edits allowed)\b/,
   model: /^(?:(?:main|preferred|first[- ]choice|chosen|primary|recommended|default|assigned) )?(?:model|llm)\b/,
   skill: /^(?:(?:required|installed|assigned|needed|core|their) )?skills?\b/,
   routine: /^(?:most common|common|frequent|typical|usual|everyday|regular|routine|daily|recurring|most frequent) (?:work|tasks?|duties|jobs?|activities)\b/,
@@ -467,6 +477,15 @@ function checkModels(models, { error, warn, say }) {
   return assigned;
 }
 
+function checkRoleHead(table, { warn, say }) {
+  const missing = [];
+  // 分行写的岗位卡没有表头。表格里“不许碰什么”不能替代允许修改的范围。
+  if (!table.rows[0]?.fields && !table.keys.includes('edit')) missing.push(say('能改哪里（只读就写“只读”）', 'what they can edit (or say “read only”)'));
+  if (!table.keys.includes('guard')) missing.push(say('不许碰什么', 'what is off limits'));
+  if (!table.keys.includes('reviewer')) missing.push(say('谁来验收', 'who reviews the work'));
+  if (missing.length) warn(table.line, `请写清每个岗位${missing.join('、')}。`, `For each role, say ${missing.join(' and ')}.`);
+}
+
 function checkTables(lines, tables, messages) {
   const { error, warn, say } = messages;
   const known = loadSkills();
@@ -486,6 +505,7 @@ function checkTables(lines, tables, messages) {
   }
   for (const table of roles) {
     const has = key => table.keys.includes(key);
+    checkRoleHead(table, messages);
     if (!table.rows.length) {
       warn(table.line, '岗位表里没读到完整的岗位，请对照表头补齐。', 'The role table has no complete rows. Fill in the cells under each heading.');
       continue;
@@ -502,9 +522,6 @@ function checkTables(lines, tables, messages) {
       const report = noModels && !messages.english ? error : warn;
       report(table.line, `没认出这些岗位信息：${missing.join('、')}。请逐岗写清。`, `Please check these role details: ${missing.join(', ')}. I could not identify them for each role.`);
     }
-    if (!has('reviewer') && !has('guard')) warn(table.line, '请核对每个岗位有没有写清不许碰什么、谁来验收。', 'For each role, say what is off limits and who reviews the work.');
-    else if (!has('guard')) warn(table.line, '请写清每个岗位不许碰什么。', 'For each role, say what is off limits.');
-    else if (!has('reviewer')) warn(table.line, '请写清每个岗位由谁验收。', 'For each role, say who reviews the work.');
     for (const row of table.rows) {
       checkReview(row, members, messages);
       const name = duty === 'role' ? row.name : memberName(row);
@@ -631,6 +648,15 @@ function checkConcurrency(lines, warn) {
   }
 }
 
+// 空白团队方案只查表头。填了任一答案、正文或表格单元，就按实际方案逐项查。
+function blankTeamForm(lines, tables) {
+  if (tables.length !== 2 || tables[0].kind !== 'roles' || tables[1].kind !== 'models') return false;
+  const [first, ...body] = lines.filter(l => l.text);
+  if (!/^主人确认:剩余额度:_+;快、平衡或省:_*;做到什么程度:_*;这次能用多少:_*;用完怎么办:_+。?$/.test(compact(first.text))) return false;
+  return body.some(l => l.text === '# 团队方案') && body.every(({ text, line }) =>
+    text === '# 团队方案' || /^[^:|]+:$/.test(text) || /^[|:\s-]+$/.test(text) || tables.some(t => t.line === line));
+}
+
 function inspect(markdown) {
   const lines = readLines(markdown);
   const skipped = [];
@@ -642,6 +668,10 @@ function inspect(markdown) {
   const error = report(say('错误', 'error'));
   const warn = report(say('提醒', 'warning'));
   const messages = { error, warn, say, english };
+  if (!skipped.length && blankTeamForm(lines, tables)) {
+    checkRoleHead(tables[0], messages);
+    return { english, issues };
+  }
   checkDecision(lines, messages);
   if (lines.some(l => l.text)) {
     for (const args of skipped) warn(...args);

@@ -4,10 +4,10 @@
 
 Two bots can test the clock without touching the public display. Kit picks a crossing and checks the times. Rue builds a single screen from the sample timetable.
 
-| Name | Responsibility | Must not touch | Reviewer | Model | Skills |
-| --- | --- | --- | --- | --- | --- |
-| Kit | Compare the last ferry with the printed schedule | Live feeds | Owner | High tier (model TBD) | build-team and verify-numbers |
-| Rue | Show minutes until departure | Publish settings | Kit | Low tier (model TBD) | interface-check |
+| Name | Responsibility | Must not touch | Reviewer | Model | Skills | Can edit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kit | Compare the last ferry with the printed schedule | Live feeds | Owner | High tier (model TBD) | build-team and verify-numbers | Read only |
+| Rue | Show minutes until departure | Publish settings | Kit | Low tier (model TBD) | interface-check | Clock display |
 
 | Role | Usual tasks | Grade | Preferred model and effort | Why | Backup | When to switch |
 | --- | --- | --- | --- | --- | --- | --- |
