@@ -87,7 +87,7 @@ Claude Code、Codex、反重力、OpenCode 的带队方式相同：临时子 age
 | [Claude Code](platforms/claude-code.md) | 临时子 agent，见上。 | 只有说明，没试走。 |
 | [Codex](platforms/codex.md) | 临时子 agent，见上。 | 新版提示词在本地副本试过：确认平台、说清差别、读课、问第一个任务；四问和方案那一轮没测。旧版交互试走只到草案：Codex 的权限限制挡住了下载教材和写文件，两个技能没备齐，四项没问齐，缺逐岗模型和技能。旧版非交互模式靠人工协助提交过方案。 |
 | [反重力](platforms/antigravity.md) | 临时子 agent，见上。 | 线上新版从介绍页提示词走到了团队方案：确认平台、说清差别、读课、问任务、问齐四项，再给方案。没批准开工，没测装技能和交付。 |
-| [OpenCode](platforms/opencode.md) | 临时子 agent，见上。 | 仅登录预检，未创建模型会话。 |
+| [OpenCode](platforms/opencode.md) | 临时子 agent，见上。 | 用自带免费模型走到了团队方案，中断后能续接，方案末尾只问是否批准开工。但问任务时混问了装技能，没确认剩余额度就给了方案，教材已补，没重测。没测装技能和交付。 |
 | [OpenClaw](platforms/openclaw.md) | 官方文档说明能建长期 agent，派活和求助方式尚未实测。 | 只有说明，没试走。 |
 | [WorkBuddy](platforms/workbuddy.md) | 可当 Orca 配置向导，也可按自己的权限读课。官方说明有多智能体并行，未确认能否手动建子 agent。 | 仅核对官方说明，没试走。 |
 
@@ -110,6 +110,8 @@ Claude Code、Codex、反重力、OpenCode 的带队方式相同：临时子 age
 ## 修改内容
 
 提交前，在仓库根目录运行 `node scripts/check.mjs`，无需安装依赖。如果检查报错，按提示的文件名和行号修改后再运行一次。
+
+改了介绍页，再用 Node.js 22.4 以上版本和本机的 Edge 或 Chrome 运行 `node scripts/check-page.mjs`，加 `--shots <文件夹>` 可保存截图。
 
 ## 许可证
 
