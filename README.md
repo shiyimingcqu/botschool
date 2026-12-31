@@ -27,6 +27,20 @@ BotSchool 教 AI 去带 AI。你只跟领导 bot（带队的 AI）说话：点�
 
 OpenClaw 官方文档说明能建长期 agent（能长期干活的 AI），我们还没试走。表中“能”指平台有这个功能；所有平台都还没测完带队交付。
 
+### 可选：自己先装好建队技能
+
+如果 AI 下载或存放教材时被拦住，你可以在电脑上打开终端，复制下面一行运行（需要 Node.js 20 或更新版本、npx 和 Git）。这是 Codex 的例子；用 Claude Code 就把最后的 `codex` 换成 `claude-code`，反重力换成 `antigravity`，OpenCode 换成 `opencode`。
+
+```sh
+npx github:shiyimingcqu/botschool codex
+```
+
+Orca 只给指定的 bot 装：把 `codex` 换成 `orca --dir "领导 bot 的家目录"`，引号里填实际路径。已下载仓库的，也可以在仓库里运行 `node scripts/install.mjs codex`。
+
+在命令末尾加 `--check` 检查，加 `--dry-run` 预览要写的文件，加 `--uninstall` 卸载。再次运行原命令可更新。更新和卸载都会保留并列出你改过的教材。遇到已有的同名文件夹，工具会先核对安装记录，确认不了就停下。
+
+**装好后，还要把上面的[入学提示词](#一条提示词入学)发给你的领导 AI**，告诉它 `build-team` 已经装好。工具只装建队技能和配套资料，六节课仍要读，带队手册还要按你的情况填写。
+
 ## 学完能做什么
 
 **1. 一句话拉起团队，列清人数、分工、模型和技能。**

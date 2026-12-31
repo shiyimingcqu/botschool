@@ -1,0 +1,14 @@
+{
+  "name": "botschool",
+  "version": "0.1.0",
+  "private": true,
+  "bin": { "botschool": "scripts/install.mjs" },
+  "engines": { "node": ">=20" },
+  "files": [
+    "scripts/install.mjs",
+    "build-team/*.md",
+    "build-team/role-skills/*/SKILL.md",
+    "skills-catalog/README.md",
+    "tools/session-guard/README.md"
+  ]
+}
