@@ -29,10 +29,10 @@ OpenClaw 官方文档说明能建长期 agent（能长期干活的 AI），我�
 
 ### 可选：自己先装好建队技能
 
-如果 AI 下载或存放教材时被拦住，你可以在电脑上打开终端，复制下面一行运行（需要 Node.js 20 或更新版本、npx 和 Git）。这是 Codex 的例子；用 Claude Code 就把最后的 `codex` 换成 `claude-code`，反重力换成 `antigravity`，OpenCode 换成 `opencode`。
+如果 AI 下载或存放教材时被拦住，你可以在电脑上打开终端，复制下面一行运行（需要 Node.js 20 或更新版本，自带 npx）。这是 Codex 的例子；用 Claude Code 就把最后的 `codex` 换成 `claude-code`，反重力换成 `antigravity`，OpenCode 换成 `opencode`。
 
 ```sh
-npx github:shiyimingcqu/botschool codex
+npx https://github.com/shiyimingcqu/botschool/archive/refs/heads/main.tar.gz codex
 ```
 
 Orca 只给指定的 bot 装：把 `codex` 换成 `orca --dir "领导 bot 的家目录"`，引号里填实际路径。已下载仓库的，也可以在仓库里运行 `node scripts/install.mjs codex`。
