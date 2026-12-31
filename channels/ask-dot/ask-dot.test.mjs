@@ -16,6 +16,7 @@ const history = 'Your Dot\n  23:40 dot │ 上一轮的回答';
 const question = `  23:59 you │ [${id}] 你好`;
 const answer = `${question}\n  00:00 dot │ ${id} 收到了 ${id}-END`;
 const up = '\x1b[5~';
+const powershellTimeout = 90_000; // 真实时间，和脚本内快进的等待时间分开。
 
 // 用系统自带的 .NET Framework 编译一个真正收 argv 的小程序。用 .cmd 会让
 // cmd.exe 再解释一次引号和换行。它只把参数逐个传回本机测试，原样打印回信。
@@ -41,6 +42,9 @@ class FakeOrca {
 const bootstrap = `
   $ErrorActionPreference = 'Stop'
   if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Need Windows PowerShell 5.1' }
+  # Load only the built-in commands we need. A missing command can otherwise scan every installed module.
+  $PSModuleAutoLoadingPreference = 'None'
+  Import-Module Microsoft.PowerShell.Utility, Microsoft.PowerShell.Management
   $cmd = Get-Command orca
   if ($cmd.CommandType -ne 'Application' -or $cmd.Path -ne $env:FAKE_ORCA) { throw 'Refusing to run without fake orca.exe' }
   if ($env:TEST_MISSING) {
@@ -76,7 +80,7 @@ const bootstrap = `
   exit $LASTEXITCODE
 `;
 
-let root, fake, powershell;
+let root, fake, powershellDir;
 let serial = 0;
 
 function terminal({ reuse, fetch, created = handle, createOutput, pages = [answer], screen, input = text => text }) {
@@ -116,7 +120,7 @@ function terminal({ reuse, fetch, created = handle, createOutput, pages = [answe
 
 // 一个终端配一条本机命名管道。两个进程同时运行时各自记录，互不串话。
 async function run({ message = '你好', file, extra = '', reuse = handle, worktree = '',
-  fetch, close = false, group, missing, locked, explicit, breakLog, staticScreen, ...scenario } = {}) {
+  fetch, close = false, group, missing, locked, explicit, breakLog, staticScreen, timeout = powershellTimeout, ...scenario } = {}) {
   const dir = mkdtempSync(join(root, 'case '));
   const log = join(dir, 'log');
   const savedLog = join(dir, 'before-failure');
@@ -148,6 +152,7 @@ async function run({ message = '你好', file, extra = '', reuse = handle, workt
     // 不继承机器上的 PATH、DOT_*、登录信息或用户目录。假命令找不到就停。
     const env = {
       SystemRoot: process.env.SystemRoot, PATH: root, PATHEXT: '.EXE', USERPROFILE: dir, TEMP: dir, TMP: dir,
+      PSModulePath: join(powershellDir, 'Modules'),
       FAKE_ORCA: fake, TEST_PIPE: pipe, TEST_GROUP: group ?? pipe, TEST_SCRIPT: script, TEST_LOG: log,
       TEST_HAS_FETCH: fetch !== undefined ? '1' : '', TEST_FETCH: fetch ?? '', TEST_MESSAGE: explicit,
       TEST_MISSING: missing ? '1' : '', TEST_LOCK_FILE: locked ? '1' : '',
@@ -161,11 +166,12 @@ async function run({ message = '你好', file, extra = '', reuse = handle, workt
     }
     if (breakLog === 'before') writeFileSync(log, '');
     const args = ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', bootstrap];
-    const { code, stdout, stderr } = await new Promise(resolve => {
-      execFile(powershell, args, { cwd: dir, env, timeout: 30000 }, (err, stdout, stderr) =>
-        resolve({ code: err ? err.code : 0, stdout, stderr }));
+    const { code, stdout, stderr, killed } = await new Promise(resolve => {
+      execFile(join(powershellDir, 'powershell.exe'), args, { cwd: dir, env, timeout }, (err, stdout, stderr) =>
+        resolve({ code: err ? err.code : 0, stdout, stderr, killed: err?.killed }));
     });
     if (failure) throw failure;
+    assert.ok(!killed, `PowerShell 在 ${timeout / 1000} 秒内没有结束，假终端收到了 ${calls.length} 次调用`);
     const sends = calls.filter(([, op]) => op === 'send').map(args => args.at(-1));
     assert.ok(!stderr, `退出 ${code}，回车 ${sends.includes('\r')}，正文 ${sends[0]?.slice(0, 24)}，${stdout.slice(0, 200)}\n${stderr.slice(0, 300)}`);
     assert.ok(stdout.trim(), `PowerShell 没有返回结果，退出码 ${code}`);
@@ -224,7 +230,7 @@ describe('用假终端问 Dot', { skip: process.platform !== 'win32', concurrenc
   before(() => {
     root = mkdtempSync(join(realpathSync.native(tmpdir()), 'ask-dot '));
     fake = join(root, 'orca.exe');
-    powershell = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
+    powershellDir = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0');
     const csc = join(process.env.SystemRoot, 'Microsoft.NET/Framework/v4.0.30319/csc.exe');
     writeFileSync(join(root, 'fake.cs'), fakeSource);
     execFileSync(csc, ['/nologo', '/out:orca.exe', 'fake.cs'], { cwd: root, stdio: 'inherit' });
@@ -427,7 +433,8 @@ describe('用假终端问 Dot', { skip: process.platform !== 'win32', concurrenc
   test('两个进程同时问，后来的报 busy，连终端都不碰', async () => {
     const group = `busy-test-${process.pid}`;
     let second;
-    const first = await run({ group, screen: async ({ sent }) => {
+    // 第一位的真实耗时还包括第二个 PowerShell 进程从启动到退出的时间。
+    const first = await run({ group, timeout: 2 * powershellTimeout, screen: async ({ sent }) => {
       // 第一位已经持锁，在它读到画面前让第二位跑完，避开计时竞态。
       second ??= await run({ group, message: '第二位', close: true });
       return sent ? answer : history;

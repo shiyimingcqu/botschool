@@ -53,6 +53,7 @@ jobs:
           channels/muse-bridge/muse-bridge.test.mjs
       - name: 用假终端检查 Dot 传话脚本
         if: runner.os == 'Windows'
+        timeout-minutes: 20
         run: node --test channels/ask-dot/ask-dot.test.mjs
       - name: 测试防外泄工具（需要内置的 node:sqlite）
         if: matrix.node == '24'
