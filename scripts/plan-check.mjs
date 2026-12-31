@@ -52,10 +52,11 @@ const decision = /额度|余额|配额|还剩|剩余|主人.{0,6}(?:确认|决�
 const quantity = /\d|[零一二两三四五六七八九十半](?:份|成|次|万|块|个|元|天|小时|百|半|分之)|一小?部[分份]|少量|全部|剩下|一半|半数/;
 const amountLabel = /最多|至多|不超过?|上限|封顶|限用|预算|仅用|只用|可用|准用|能用|允许用|用到|预留|留出|[可能只]花|消耗|花到|限额|用量|用掉|(?:每天|本次|这次)限|限在/;
 const parallel = /同时|并发|并行/;
-const budgetUnit = /[\d一二两三四五六七八九十半](?:%|成|元|块|次|万|美元|小时|分钟|token)|一半|半数|分之/;
+// “次”也可以是改稿或校对次数。只有和调用、请求或额度用量连在一起才算。
+const budgetUnit = /[\d一二两三四五六七八九十半](?:%|成|元|块|万(?!字|份|行)|美元|小时|分钟|token)|一半|半数|分之|(?:调用|请求|额度|配额|用):?[\d一二两三四五六七八九十百]+次(?:$|就|后|再|即|为止|调用|请求)|[\d一二两三四五六七八九十]次(?:调用|请求)/;
 function hasLimit(s) {
   // “最多同时跑 2 人”限制的是人数；同一句也可能另写“合计最多花 8 元”。
-  if ((parallel.test(s) || headcount.test(s)) && !budgetUnit.test(s)) return false;
+  if ((parallel.test(s) || headcount.test(s) || /[\d一二两三四五六七八九十](?:次|份|个|页|张|篇|行)/.test(s)) && !budgetUnit.test(s)) return false;
   return (amountLabel.test(s) && quantity.test(s)) || /(?:本次|这次|用|花):?(?:\d|[一二两三四五六七八九十]成|一半|半数|一小?部分)|全[部都]?(?:可用|能用|用)|都(?:能用|可用)|用光也行|一直用|不限|按需|不设上限|不设限|敞开用/.test(s);
 }
 function hasBalance(s) {
@@ -65,7 +66,10 @@ function hasBalance(s) {
 }
 const preference = /平衡|均衡|折中|折衷|速度优先|优先速度|赶时间|尽快|越快越好|要快|选快|求快|省着|节省|省钱|省点|省额度|要省|选省|省用|(?:^|[:“「])(?:快|省)(?:$|[”」]|优先|一点|模式|为主)/;
 const standard = /展示|演示|样[品稿机]|原型|草稿|demo|试用|试跑|内部|内用|自用|自己[人用]|日常|日用|每天用|同事.{0,6}[用看]|可用版|可交付|正式|成品|上线|生产|交[给付]|跑通|能跑|能看|能操作|做到[能可让]|(?:程度|目标):[^?]/;
-const onLimit = /(?:用完|耗[尽光完]|花完|用光|见底|不足|不够|超[出额了限]|到顶|触顶|到限|达到|用尽|到线|用到|到量|没了|没额度|到上限|[\d%成次元万]).{0,10}(?:等|换|切|停|问|暂停|请示|重置|再找|通知|不再用)|等.{0,4}重置|停下|先问|再问|暂停|就停|停工|改用|切换/;
+const onLimit = /(?:用完|耗[尽光完]|花完|用光|见底|不足|不够|超[出额了限]|到顶|触顶|到限|达到|用尽|到线|用到|到量|没了|没额度|到上限|[\d%成次元万]).{0,10}(?:等|换|切|停|请示|重置|再找|通知|不再用)|等.{0,4}重置|停下|暂停|就停|停工|改用|切换/;
+// “先问我拿原稿”是开工前要做的事。只接受问到这里为止，或明确询问能否继续。
+const askAtLimit = /(?:用完|耗尽|花完|用光|用尽|超了|触顶|到顶|到限|到上限|先|再)(?:了|就|先|再)*问(?:我|主人)?(?:$|[”」.!]|能否|是否|要不要|可不可以|再继续)/;
+const suggestedAmount = /(?:按|照|听|采用|跟着)(?:你们?|系统|默认|模型|助手|ai)?的?(?:建议|推荐)|建议(?:最多|用|花|上限)|听你的/;
 
 // 保留英文单词边界。“balance”是余额，“balanced”才是偏好；人数不能充当预算。
 function englishAnswers(text) {
@@ -87,13 +91,22 @@ function englishAnswers(text) {
     || /\b(?:show|present|hand|deliver|give|send|usable|ready|use)\b[^;,.]{0,36}\b(?:to|by|for)\b[^;,.]{0,24}\b(?:clients?|customers?|team|staff|users?|public|colleagues?|management|boss|board)\b/.test(s)
     || /\b(?:deliver|send|hand|give) (?:it )?to\s*:?\s*(?:[\w'-]+ ){0,3}(?:managers?|owners?|me)\b/.test(s)
     || /\b(?:staff|team|colleagues?|customers?|users?) (?:can |will |to )?use\b/.test(s);
-  const stop = /\b(?:stop|pause|ask (?:me|first|again|the owner)|wait (?:for|until|till)|switch (?:to|providers?|models?|accounts?|vendors?)|change providers?|check (?:back )?with (?:me|the owner))\b/.test(s);
+  const stop = /\b(?:stop|pause|ask (?:first|again)|wait (?:for|until|till)|switch (?:to|providers?|models?|accounts?|vendors?)|change providers?|check (?:back )?with (?:me|the owner))\b/.test(s)
+    || parts.some(p => /\bask (?:me|the owner)(?:\s*$| (?:again|before (?:continuing|going on)|at the limit|whether|if|for (?:permission|approval|more (?:quota|credits?)))\b)/.test(p));
   const people = /\b(?:bots?|agents?|people|members?|workers?|helpers?|sessions?|assistants?|concurren\w*|parallel|at once|at a time|simultaneously)\b/;
   const all = parts.some(p => !people.test(p) && /\b(?:use (?:it )?all|use (?:the )?(?:full|entire) quota|unlimited|no (?:spending |usage )?limit|use until (?:empty|exhausted))\b/.test(p));
-  const capped = parts.some(part => {
-    if (people.test(part) && !/[$€£¥]\s*\d|\d\s*(?:%|credits?|calls?|tokens?|requests?|dollars?|hours?)/.test(part)) return false;
-    return /\b(?:use|spend|take|consume|set aside|allocate|allow(?:ed|ance)?|budget|spending|usage|cap(?:ped)?|limit)\b(?: (?:up to|no more than|at most|only|a maximum of|limit|cap|of|is|at|to|for this (?:run|task)))?\s*[:=]?\s*(?:[$€£¥]?\s*\d+(?:\.\d+)?(?!\d|\s*(?:bots?|agents?|people|members?|workers?|helpers?|sessions?|assistants?|concurrent|parallel|at once|at a time)\b)|half\b)/.test(part)
-      || /\b(?:up to|at most|max(?:imum)?|no more than)\s*(?:[$€£¥]\d|\d+(?:\.\d+)?\s*(?:%|credits?|calls?|tokens?|requests?|dollars?|hours?))/.test(part);
+  // 数字必须紧跟花费说法，还得有合适的单位，不能把 use 2 files 当成花费。
+  const capLabel = /\b(?:use|spend|take|consume|set aside|allocate|allow(?:ed|ance)?|budget|spending|usage|cap(?:ped)?|limit|up to|at most|max(?:imum)?|no more than)\b(?: (?:up to|no more than|at most|only|a maximum of|(?:limit|cap)(?: of)?|of|is|at|to|for this (?:run|task)))?\s*[:=]?\s*/g;
+  const amount = /^(?:[$€£¥]\s*\d|\d+(?:\.\d+)?\s*(?:%|(?:credits?|calls?|tokens?|requests?|dollars?|hours?|usd|eur|gbp)\b)|half(?:\s*$| of (?:the |our )?(?:quota|budget|credits?)\b))/;
+  const clauses = parts.flatMap(p => p.split(/\s+(?:and|but)\s+(?=(?:spend|use|allocate|budget|limit|cap)\b)/));
+  const capped = clauses.some((part, i) => {
+    if (/\b(?:suggested|recommended|suggestion|recommendation|as you (?:suggest|recommend))\b/.test(part)
+        || /\bas (?:suggested|recommended)\s*$/.test(clauses[i - 1] ?? '')) return false;
+    for (const m of part.matchAll(capLabel)) {
+      const value = part.slice(m.index + m[0].length);
+      if (amount.test(value) || (/^(?:budget|allowance|spending|limit|cap)\b/.test(m[0]) && /^\d+(?:\.\d+)?\s*$/.test(value))) return true;
+    }
+    return false;
   });
   const useAll = /\bowner\b/.test(s) && /\bfree (?:tier|model|quota|credits?)\b/.test(s) && all && stop;
   const emptyBalance = /\b(?:balance|quota)\s*[:=]?\s*(?:tbd|tbc|pending|[?_]+|[,;]|$)/.test(s) && !balance && !unknown && !useAll;
@@ -155,16 +168,16 @@ function checkDecision(lines, { error, warn, say }) {
   const en = englishAnswers(text);
   const parts = s.split(/[;,。/|、]/).filter(Boolean);
   const unknown = en.unknown || /(?:余额|查|额度|剩余|配额).{0,5}(?:不到|不出|不清楚|不知道|不明|未知|不详|不可见|看不到)|(?:不知道|查不到|不清楚|看不到)(?:剩余)?(?:余额|额度|配额)|查无余额/.test(s);
-  const stop = en.stop || (onLimit.test(s) && !/用完怎么办/.test(s));
+  const stop = en.stop || (parts.some(p => onLimit.test(p) || askAtLimit.test(p)) && !/用完怎么办/.test(s));
   // 主人明确允许把免费额度用到耗尽，也给出了停在哪条线。单写“免费”不够。
   const useAll = /主人.{0,5}(?:决定|确认|说|拍板)/.test(s) && /免费(?:模型|额度|版)/.test(s)
     && /一直用|全部可用|全用/.test(s) && /(?:用完|用尽|耗尽|用光).{0,4}停/.test(s);
 
   // 余额查不到时，建议里的数字、“按需”或“不限”都不能替主人定上限。
-  const suggested = /(?:按|照|听|采用|跟着)(?:你们?|系统|默认|模型|助手|ai)?的?(?:建议|推荐)|建议(?:最多|用|花|上限)|听你的/.test(s)
-    || /\b(?:suggested|recommended|suggestion|recommendation|as you (?:suggest|recommend))\b/i.test(text);
+  // 排版建议和主人另定的花费上限可能在同一行，按小句判断建议指向什么。
   const limit = unknown
-    ? !suggested && (useAll || en.useAll || en.capped || parts.some(p => hasLimit(p) && budgetUnit.test(p)))
+    ? useAll || en.useAll || en.capped || parts.some((p, i) => hasLimit(p) && budgetUnit.test(p)
+      && !suggestedAmount.test(p) && !/(?:按|照)(?:你的?)?(?:建议|推荐)$/.test(parts[i - 1] ?? ''))
     : en.limit || parts.some(hasLimit);
   const needsStop = unknown && !(limit && stop);
   const missing = [];
@@ -185,7 +198,7 @@ function checkDecision(lines, { error, warn, say }) {
   const explicit = /待填|待定|待确认|随便|未确认|默认[选按用]?平衡|__|用完怎么办|快[、/]平衡|没问过|没答|未核对|对吗\?/.test(s)
     || /\b(?:not (?:yet )?(?:asked|confirmed|answered)|balanced by default|default(?: to)? balanced|(?:fast|speed)\s*[/,]\s*balanced\s*[/,])/i.test(text);
   // 四个回答常用分号、斜线分隔。多出的自由表述可能就是未识别的回答。
-  const unrecognized = parts.some(p => ![preference, standard, onLimit, parallel].some(re => re.test(p)) && !hasBalance(p) && !hasLimit(p));
+  const unrecognized = parts.some(p => ![preference, standard, onLimit, askAtLimit, parallel].some(re => re.test(p)) && !hasBalance(p) && !hasLimit(p));
   // 明说没有问、尚未选，或中文逐项作答时确实少了一整项，才判错。自由表述认不全只提醒。
   const structured = /[\u4e00-\u9fff]/.test(s) && !/[a-z]{3,}/i.test(s.replace(/bots?|demo|tokens?/g, ''));
   // 明说把未经核对的结果直接当作确认，仍按原规则报错；上限拿不准时只提醒。
@@ -205,7 +218,7 @@ const columns = {
   drafter: /^(?:谁起草|起草人|起草者)$/,
   danger: /^(?:危险操作|高风险操作|不可撤销的操作)$/,
   duty: /^(?:(?:主要)?负责(?:什么|内容|事项|的活|的事)?|主责(?:与交付物)?|职责|职责范围|主要职责|主要工作|工作内容|工作职责|岗位职责|分工|任务|做什么|干什么|干的活|要做的事|活)$/,
-  edit: /^(?:(?:能|可以?|允许)(?:改动?|修改|编辑|写入?)(?:的)?(?:哪里|哪儿|什么|哪些|范围|区域|文件|目录|路径|位置)|修改范围|写入范围|权限范围)/,
+  edit: /^(?:(?:能|可以?|允许)(?:改动?|修改|变更|编辑|写入?)(?:的)?(?:哪里|哪儿|什么|哪些|范围|区域|文件|目录|路径|位置)|修改范围|变更范围|写入范围|权限范围)/,
   guard: /^(?:不许|不能|不准|禁止|别|不碰|不做|不可|不该|边界|红线|禁区|限制)/,
   reviewer: /^(?:(?:由|让|交给)?谁(?:来|负责)?(?:验(?:收)?|查|审(?:核|查)?|复核|复查|检查|把关|评审|测试)(?:它|他|的|我|结果|工作)?|(?:验收|检查|审查|审核|复核|复查|把关|评审|审稿|验证|验)(?:人|者|方|岗|人员|负责人|bot|角色)?|验收的是谁|验收人是谁|查的人|验的人)$/,
   // 先匹配 Model reason 等完整表头，再匹配 Model 开头的模型列。
@@ -226,7 +239,7 @@ const englishColumns = {
   duty: /^(?:(?:main |key |primary )?(?:responsibilit(?:y|ies)|dut(?:y|ies)|tasks?|work|deliverables?|assignment|jobs?)|job description|responsible for|what|what (?:they|it|you)(?:['’]ll| will)? (?:do(?:es)?|owns?|handles?|delivers?)|what to do|does what|does|scope|owns|handles|output)(?: (?:and|&|\/) deliverables?)?$/,
   guard: /^(?:(?:what (?:they |it )?)?(?:must not|mustn['’]t|never|cannot|can['’]t|do not|don['’]t|not to|must avoid)|off[- ]limits|hands off|outside (?:of )?scope|out of (?:scope|bounds)|boundar(?:y|ies)|restrictions?|limits?|forbidden|guardrails?|no[- ]go|avoid|exclusions?)\b/,
   reviewer: /^(?:who (?:reviews?|checks?|verifies|accepts?|approves?|signs off)(?: .*)?|review(?:er|ed by| by)?|checked by|checker|verifier|verified by|accepted by|acceptance(?: by| reviewer)?|approved by|approver|sign[- ]off(?: by)?|signed off by|(?:final|peer) reviewer)$/,
-  edit: /^(?:(?:(?:what|where) (?:they |it )?)?(?:can|may|allowed to) (?:edit|change|modify|write)|(?:editable|writable|allowed) (?:files?|folders?|paths?|directories|changes?|scope)|(?:edit|write|change) (?:scope|access|permissions?)|edits allowed)\b/,
+  edit: /^(?:(?:(?:what|where|files?|folders?|paths?|directories) (?:they |it )?)?(?:can|may|allowed to) (?:edit|change|modify|write)|(?:editable|writable|allowed) (?:files?|folders?|paths?|directories|changes?|scope)|(?:edit|write|change) (?:scope|access|permissions?)|edits allowed)\b/,
   model: /^(?:(?:main|preferred|first[- ]choice|chosen|primary|recommended|default|assigned) )?(?:model|llm)\b/,
   skill: /^(?:(?:required|installed|assigned|needed|core|their) )?skills?\b/,
   routine: /^(?:most common|common|frequent|typical|usual|everyday|regular|routine|daily|recurring|most frequent) (?:work|tasks?|duties|jobs?|activities)\b/,
@@ -529,6 +542,7 @@ function checkTables(lines, tables, messages) {
       const who = short(name || say('这个岗位', 'this role'));
       if (duty && blank(row[duty])) error(lineOf(row, duty), `请写清“${who}”负责什么、要交什么。`, `Describe what ${who} is responsible for and will deliver.`);
       if (has('reviewer') && blank(row.reviewer)) error(lineOf(row, 'reviewer'), `请写清谁来验收“${who}”的活。`, `Name the reviewer for ${who}.`);
+      if (has('edit') && blank(row.edit)) warn(lineOf(row, 'edit'), `请写清“${who}”能改哪里，只读就写“只读”。`, `Say what ${who} can edit, or write “read only”.`);
       if (has('guard') && !row.guard) warn(lineOf(row, 'guard'), `请写清“${who}”不许碰什么。`, `Say what is off limits for ${who}.`);
       if (has('skill') || row.list) checkSkills(row, who, known, sources, messages);
       if (has('model')) checkModel(row, who, error, warn);

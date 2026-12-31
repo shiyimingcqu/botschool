@@ -220,6 +220,21 @@ test('45 分钟那条经验不再给所有任务定半小时的门槛', () => {
   assert.doesNotMatch(row, /半小时/);
 });
 
+test('安装说明里的策略名和用户配置不是教材路径，同名链接和其他缺失文件仍要查', t => {
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'botschool-course-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const guard = 'build-team/tools/session-guard';
+  mkdirSync(join(dir, guard), { recursive: true });
+  writeFileSync(join(dir, guard, 'README.md'), [
+    '策略 `tool.use`、`websearch.use`，用户配置 `~/.config/opencode/opencode.jsonc`。',
+    '见[说明](tool.use)和 `示例.jsonc`。',
+  ].join('\n'));
+  assert.deepEqual(checkInstalled(dir), [
+    `${guard}/README.md:2: 找不到教材路径：${guard}/tool.use`,
+    `${guard}/README.md:2: 找不到教材路径：${guard}/示例.jsonc`,
+  ]);
+});
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 for (const method of ['安装', '直接复制']) {
   test(`${method}后只靠三个技能接任务、派活、求助、验收，不依赖教材目录`, t => {

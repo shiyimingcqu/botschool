@@ -316,14 +316,17 @@ function removeEmpty(path, own, { required = false, check } = {}) {
   });
 }
 
+function unchanged(path, current) {
+  const after = identity(path);
+  return same(current, after) && after.size === current.size &&
+    after.mtimeNs === current.mtimeNs && after.ctimeNs === current.ctimeNs;
+}
+
 // 读完后再看一次。读到的内容可能属于刚被换走的文件，也可能在读取时已被改写。
 function matchesFile(path, own, digest, current = identity(path)) {
   // 链接也会被下面的普通文件检查拦住，先说明停止的原因。
   if (current?.isSymbolicLink()) throw new Error(`文件变成了链接，已停止：${path}`);
-  if (!current?.isFile() || !same(current, own) || fingerprint(path, current) !== digest) return false;
-  const after = identity(path);
-  return same(current, after) && after.size === current.size &&
-    after.mtimeNs === current.mtimeNs && after.ctimeNs === current.ctimeNs;
+  return current?.isFile() && same(current, own) && fingerprint(path, current) === digest && unchanged(path, current);
 }
 
 function discard(path, own, digest, check) {
@@ -402,7 +405,15 @@ function apply(root, { file, before, original, text, partial }, digest) {
     checkDirs(root, dir);
     if (!same(identity(work), workId)) throw changed();
   }
-  let moved = false, movedId = original, tempId;
+  // 读原件时用户也可能在原处另存。先核对原件，再核对放入的文件，
+  // 最后复查原件在这两次读取期间有没有变。普通卸载没有放入的文件。
+  function checkHeld(own, saved, placed, expected) {
+    checkWork();
+    const current = identity(held);
+    if (!matchesFile(held, own, saved, current)) throw changed();
+    if (placed && (!matchesFile(path, placed, expected) || !unchanged(held, current))) throw changed();
+  }
+  let moved = false, movedId = original, tempId, placed;
   try {
     if (text !== undefined) tempId = writeNew(temp, Buffer.from(text));
     checkWork();
@@ -418,14 +429,14 @@ function apply(root, { file, before, original, text, partial }, digest) {
     }
     if (text !== undefined) {
       if (!matchesFile(temp, tempId, digest)) throw changed();
-      place(temp, path, tempId, digest);
+      placed = place(temp, path, tempId, digest);
     } else if (stat(path)) throw changed();
     if (moved) {
       if (partial) {
         // 半截文件已经移开，删不掉就留在这里，不能放回去挡住外层恢复原件。
         cleanup(held, () => discard(held, original, before, checkWork));
       } else {
-        if (!matchesFile(held, original, before)) throw changed();
+        checkHeld(original, before, placed, digest);
         unlinkSync(held);
       }
       moved = false;
@@ -439,12 +450,14 @@ function apply(root, { file, before, original, text, partial }, digest) {
         } else {
           const saved = fingerprint(held);
           const restored = place(held, path, movedId, saved);
-          // 原件可能包含用户刚保存的内容。每次删之前都要确认原处仍有这份内容。
-          discard(held, movedId, saved, () => {
-            checkWork();
-            if (!matchesFile(path, restored, saved)) throw changed();
+          // 复制出的文件随时可能被另存替换，最后一次检查也挡不住。保留用户改过或换过的原件。
+          const keep = !same(restored, movedId) && (saved !== before || !same(movedId, original));
+          retryCleanup(() => {
+            checkHeld(movedId, saved, restored, saved);
+            if (!keep) unlinkSync(held);
           });
-          moved = false;
+          if (keep) cleanupNotes.add(`已把副本放回原处。请核对保留的原件：${held}`);
+          else moved = false;
         }
       } catch {
         cleanupNotes.add(`无法安全放回 ${path}，没有覆盖现有文件。请核对保留的原件：${held}`);
@@ -518,7 +531,11 @@ function acquire(root) {
       mkdirSync(lock);
       if (hasLeftover) console.log(`上次安装中断，临时文件夹已保留，请自行核对：${leftover}`);
     } catch (cause) {
-      if (cause === busy || ['ENOENT', 'EEXIST', 'ENOTEMPTY'].includes(cause.code)) throw busy;
+      if (cause.code === 'ENOTEMPTY' || (cause.code === 'EEXIST' && cause.syscall === 'rmdir')) {
+        cleanupNotes.add(lockNote);
+        throw new Error(`上次安装留下的占位文件夹不为空，已保留里面的内容：${cause.path ?? lock}`);
+      }
+      if (cause === busy || ['ENOENT', 'EEXIST'].includes(cause.code)) throw busy;
       cleanupNotes.add(lockNote);
       throw cause;
     }

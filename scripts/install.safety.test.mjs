@@ -7,7 +7,7 @@ import {
   readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
-import { dirname, join, parse, resolve } from 'node:path';
+import { basename, dirname, join, parse, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { materialSources } from './install.mjs';
@@ -168,8 +168,11 @@ for (const code of ['ENOTSUP', 'EPERM', 'EXDEV', 'ENOSYS']) {
       once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });`), 1);
     assert.ok(out.includes(`模拟硬链接失败：${code}`));
     assert.equal(read(model), note);
+    const [work] = workDirs(root);
+    assert.ok(work && out.includes(`保留的原件：${join(work, 'models.md')}`), out);
+    assert.equal(read(join(work, 'models.md')), note);
     expect(run(['--uninstall'], hook));
-    assert.deepEqual(readdirSync(root), ['models.md']);
+    assert.deepEqual(snapshot(root), { 'models.md': hash(note), [basename(work)]: { 'models.md': hash(note) } });
     assert.equal(read(model), note);
   });
 }
@@ -523,15 +526,20 @@ test('清理残片：新版放入后，读完原件时用户刚保存笔记', t 
   assert.ok(read(model).endsWith('新版教材'));
 });
 
+// 改过的原件通过复制放回时会直接保留。用硬链接走删除重试，另存会替换原处的文件。
+const saveAgain = `const next = join(home, '另存笔记');
+  fs.writeFileSync(next, '第二次保存'); fs.renameSync(next, model);`;
+
 test('清理残片：放回后重试删除期间用户再次保存，两次保存都要保留', t => {
   const { run, model, root } = lab(t);
   expect(run());
-  const out = expect(run(['--uninstall'], `${noLinks('ENOTSUP')}
+  const out = expect(run(['--uninstall'], `
     once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
     once('unlinkSync', (_, p) => basename(p) === 'models.md', () => {
-      fs.writeFileSync(model, '第二次保存');
+      ${saveAgain}
       throw Object.assign(new Error('暂时被占用'), { code: 'EBUSY' });
     });`), 1);
+  assert.match(out, /命中测试点：unlinkSync/);
   assert.equal(read(model), '第二次保存');
   const [work] = workDirs(root);
   assert.ok(work, out);
@@ -541,19 +549,83 @@ test('清理残片：放回后重试删除期间用户再次保存，两次保�
   assert.ok(out.includes(held), out);
 });
 
-test('清理残片：重试时刚读完放回的副本，用户又保存了一次', t => {
+test('清理残片：重试时刚读完放回的文件，用户又保存了一次', t => {
   const { run, model } = lab(t);
   expect(run());
-  const out = expect(run(['--uninstall'], `${noLinks('ENOTSUP')}
+  const out = expect(run(['--uninstall'], `
     once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
     once('unlinkSync', (_, p) => basename(p) === 'models.md', () => {
       once('readFileSync', (_, p) => p === model, read => {
-        const bytes = read(); fs.writeFileSync(model, '第二次保存'); return bytes;
+        const bytes = read(); ${saveAgain} return bytes;
       });
       throw Object.assign(new Error('暂时被占用'), { code: 'EBUSY' });
     });`), 1);
-  assert.match(out, /命中测试点：readFileSync/);
+  assert.match(out, /命中测试点：unlinkSync[\s\S]*命中测试点：readFileSync/);
   assert.equal(read(model), '第二次保存');
+  const held = out.match(/保留的原件：([^\r\n]+)/)?.[1];
+  assert.ok(held, out);
+  assert.equal(read(held), note);
+});
+
+for (const restore of [false, true]) {
+  test(`清理残片：${restore ? '复制放回笔记' : '放入新版'}后，核对临时目录里的原件时用户在原处另存`, t => {
+    const { run, model, root, upgrade } = lab(t);
+    expect(run());
+    const first = restore ? note : read(model);
+    upgrade('models.md');
+    const hook = restore ? `${noLinks('ENOTSUP')}
+      once('renameSync', (_, p) => p === model, move => { fs.writeFileSync(model, note); move(); });
+      once('writeFileSync', copyingModel, write => { write(); afterPlacement(); });` : `
+      once('linkSync', (_, src, dest) => dest === model, link => { link(); afterPlacement(); });`;
+    const out = expect(run(restore ? ['--uninstall'] : [], `${hook}
+      function afterPlacement() {
+        once('readFileSync', (_, p) => p === model, read => {
+          const placed = read();
+          once('readFileSync', (_, p) => basename(p) === 'models.md' && basename(dirname(p)).startsWith('.botschool-'), readHeld => {
+            const bytes = readHeld();
+            const next = join(home, '另存');
+            fs.writeFileSync(next, '第二次保存'); fs.renameSync(next, model);
+            return bytes;
+          });
+          return placed;
+        });
+      }`), 1);
+    assert.equal(read(model), '第二次保存');
+    const [work] = workDirs(root);
+    assert.ok(work && existsSync(join(work, 'models.md')), '第一次的内容丢了。\n' + out);
+    const held = join(work, 'models.md');
+    assert.equal(read(held), first);
+    assert.match(out, /发生变化[\s\S]*保留的原件/);
+    assert.ok(out.includes(held), out);
+  });
+}
+
+test('复核：复制恢复后最后一次查看原件时另存，第一次笔记也应留在磁盘上', t => {
+  const { run, root, model } = lab(t);
+  expect(run());
+  const out = expect(run(['--uninstall'], `${noLinks('ENOTSUP')}
+    once('renameSync', (_, p) => p === model, (move, src, held) => {
+      fs.writeFileSync(src, note);
+      move();
+      once('writeFileSync', copyingModel, write => {
+        write();
+        // 复制放回时验证一次，清理原件前再次验证。等后一次读取完成才另存。
+        let reads = 0;
+        once('readFileSync', (_, p) => p === model && ++reads === 2, read => {
+          const bytes = read();
+          once('lstatSync', (_, p) => p === held, stat => {
+            const next = join(home, '另存笔记');
+            fs.writeFileSync(next, '第二次保存');
+            fs.renameSync(next, model);
+            return stat();
+          });
+          return bytes;
+        });
+      });
+    });`), 1);
+  assert.match(out, /命中测试点：lstatSync/);
+  assert.equal(read(model), '第二次保存');
+  assert.ok(JSON.stringify(snapshot(root)).includes(hash(note)), '第二次保存还在，但安装目录中找不到第一次笔记。\n' + out);
   const held = out.match(/保留的原件：([^\r\n]+)/)?.[1];
   assert.ok(held, out);
   assert.equal(read(held), note);
@@ -610,6 +682,21 @@ test('清理残片：移除已退出进程的占位失败，不能误报另一�
   assert.doesNotMatch(out, /另一个安装正在进行/);
   assert.ok(out.includes(lock), out);
   assert.ok(existsSync(owner) && !existsSync(root));
+});
+
+test('清理残片：已退出进程的占位里多了笔记，保留并说明原因', t => {
+  const { dir, run, root } = lab(t);
+  const lock = join(dir, '.build-team.botschool.lock');
+  const owner = join(lock, `${hash(hostname()).slice(0, 16)}-123-${'a'.repeat(36)}`);
+  mkdirSync(owner, { recursive: true });
+  const file = join(owner, '笔记.md');
+  writeFileSync(file, note);
+  const out = expect(run([], `process.kill = () => { throw Object.assign(new Error('进程已退出'), { code: 'ESRCH' }); };`), 1);
+  assert.equal(read(file), note);
+  assert.ok(!existsSync(root));
+  assert.doesNotMatch(out, /另一个安装正在进行/);
+  assert.match(out, /占位.*不为空[\s\S]*核对/);
+  assert.ok(out.includes(owner), out);
 });
 
 test('清理残片：创建占位标记失败，移除占位文件夹也失败', t => {

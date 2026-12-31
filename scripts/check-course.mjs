@@ -197,9 +197,11 @@ function checkFields(docs, error) {
 const generated = new Map([
   ['ENROLL.md', ['待装/', 'skills/', '.botschool-install.json']],
   [skill, ['团队/', '方案.md', 'SOUL.md']], ['build-team/models.md', ['方案.md']],
-  // 安装附带的两份说明里，这些是第三方示例、用户配置和路径占位符。
+  // 安装附带的两份说明里，这些是第三方示例、策略名、用户配置和路径占位符。
   ['build-team/skills-catalog/README.md', ['with_server.py', 'skills/']],
-  ['build-team/tools/session-guard/README.md', ['opencode.json', 'opencode.jsonc', '/', './私有目录']],
+  ['build-team/tools/session-guard/README.md', [
+    'tool.use', 'websearch.use', 'opencode.json', 'opencode.jsonc', '~/.config/opencode/opencode.jsonc', '/', './私有目录',
+  ]],
 ]);
 
 function checkReferences(docs, error, baseDir = root) {

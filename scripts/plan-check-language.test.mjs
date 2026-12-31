@@ -347,3 +347,57 @@ test('余额不明：英文建议不当作决定，明确金额和停法才通�
   }
   assert.deepEqual(checkPlan(unknown), []);
 });
+
+// 两份校刊分工表：先确认完整方案和只读岗，再一次只改一处。
+const newsletters = [
+  {
+    language: '中文', level: '提醒', opening: '主人确认',
+    plan: `主人确认：余额未知，选省，内部试用，最多花 8 元，用完停下问。
+
+| 名字 | 负责什么 | 能改哪里 | 不许碰什么 | 谁验收 | 模型 | 技能 | 谁顶替 |
+|---|---|---|---|---|---|---|---|
+| 小麦 | 给校刊排版 | 校刊/样稿.md | 原稿 | 阿榆 | Elm | small-task | Pine |
+| 阿榆 | 复核校刊页码 | 只读 | 印刷设置 | 主人 | Pine | verify-numbers | Elm |`,
+    header: '能改哪里', alias: '允许变更的文件', path: '校刊/样稿.md', row: '| 小麦 |',
+    edit: /能改哪里|修改范围|只读/, quota: /余额.*停/,
+    cap: '最多花 8 元', suggestion: '按建议最多花 8 元', unrelated: '最多改稿 2 次',
+    layout: '按建议排版，最多花 8 元', stop: '用完停下问', request: '先问我拿原稿',
+  },
+  {
+    language: '英文', level: 'warning', opening: 'Owner confirmed',
+    plan: `Owner confirmed: quota unknown; balanced; internal use; spend up to 8 credits; then stop.
+
+| Name | Job | Reviewer | Off limits | Can edit | Model | Skills | Backup |
+|---|---|---|---|---|---|---|---|
+| June | Lay out the newsletter | Kit | Source articles | drafts/layout.md | Elm | small-task | Pine |
+| Kit | Check page numbers | Owner | Print settings | Read only | Pine | verify-numbers | Elm |`,
+    header: 'Can edit', alias: 'Files they can edit', path: 'drafts/layout.md', row: '| June |',
+    edit: /can edit|edit scope|read.only/i, quota: /quota.*limit/i,
+    cap: 'spend up to 8 credits', suggestion: 'spend the recommended 8 credits', unrelated: 'use 2 sample files',
+    layout: 'use the recommended layout; spend up to 8 credits', stop: 'then stop', request: 'ask me for the source articles',
+  },
+];
+
+for (const example of newsletters) {
+  const { language, plan, opening, level, cap, quota } = example;
+  test(`校刊分工（${language}）：只读和明确限额通过，未定限额只提醒`, () => {
+    assert.deepEqual(checkPlan(plan), []);
+    one(plan.replace(cap, example.suggestion), opening, level, quota);
+    one(plan.replace(cap, ''), opening, level, quota);
+  });
+  test(`校刊分工（${language}）：有范围列但排版岗留空，只提醒该行`, () => {
+    one(plan.replace(example.path, ''), example.row, level, example.edit);
+  });
+  test(`校刊分工（${language}）：写了“${example.alias}”和具体路径，不应再问能改哪里`, () => {
+    assert.deepEqual(checkPlan(plan.replace(example.header, example.alias)), []);
+  });
+  test(`校刊分工（${language}）：余额未知，“${example.unrelated}”不是额度上限`, () => {
+    one(plan.replace(cap, example.unrelated), opening, level, quota);
+  });
+  test(`校刊分工（${language}）：余额未知，排版建议不影响主人另定的花费上限`, () => {
+    assert.deepEqual(checkPlan(plan.replace(cap, example.layout)), []);
+  });
+  test(`校刊分工（${language}）：余额未知，索要原稿不能算用完后的安排`, () => {
+    one(plan.replace(example.stop, example.request), opening, level, quota);
+  });
+}
