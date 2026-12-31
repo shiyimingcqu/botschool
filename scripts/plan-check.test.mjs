@@ -1,7 +1,8 @@
 // node --test scripts/plan-check.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -353,7 +354,7 @@ test('乱格式和空方案不崩，不把没看懂说成检查通过', () => {
 });
 
 test('命令行：别的工作目录、中文路径、只读、返回值以及读不到文件时的提示', t => {
-  const cwd = mkdtempSync(join(scripts, '试验 方案 '));
+  const cwd = mkdtempSync(join(realpathSync.native(tmpdir()), '试验 方案 '));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const file = '团队 方案.md';
   const run = (...args) => {

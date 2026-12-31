@@ -1,7 +1,7 @@
 // Node 24：node --test tools/session-guard/guard.test.mjs。只给命令行传现场创建的假文件。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -13,7 +13,7 @@ const time = Date.parse(timestamp);
 const header = ['标题', '时间', '步骤', '工具', '清单行', '次数'];
 
 function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'BotSchool 假会话 '));
+  const dir = mkdtempSync(join(realpathSync.native(tmpdir()), 'BotSchool 假会话 '));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const words = join(dir, '测试清单.txt');
   const file = join(dir, '测试记录.db');

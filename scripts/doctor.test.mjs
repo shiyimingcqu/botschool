@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
-  copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync,
+  copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync,
   symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,7 +25,7 @@ const clients = {
 };
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'BotSchool 环境检查 '));
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'BotSchool 环境检查 '));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const home = join(root, '测试用户'), cwd = join(root, '当前 项目');
   const bin = join(root, '中文 命令 & (测试)!'), temp = join(root, '临时目录');

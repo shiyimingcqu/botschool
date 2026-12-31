@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync,
-  readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync,
+  readFileSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -17,7 +17,7 @@ const read = path => readFileSync(path, 'utf8');
 const marker = '.botschool-install.json';
 
 function fixture(t) {
-  const home = mkdtempSync(join(tmpdir(), 'BotSchool 试课 '));
+  const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'BotSchool 试课 '));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { ...process.env, HOME: home, USERPROFILE: home };
   const run = args => spawnSync(process.execPath, args, { cwd: home, env, encoding: 'utf8' });
@@ -72,10 +72,11 @@ test('Windows：从目录联接启动并核对安装结果', {
 test('npm pack 打包后，在空缓存里用 npx 离线安装并核对教材', t => {
   const { home, cli, env } = fixture(t);
   Object.assign(env, {
-    npm_config_offline: 'true', npm_config_cache: join(home, '缓存'),
+    npm_config_offline: 'true', npm_config_cache: join(home, '缓存'), npm_config_prefix: join(home, 'prefix'),
     npm_config_userconfig: join(home, 'empty.npmrc'), npm_config_globalconfig: join(home, 'global.npmrc'),
     npm_config_ignore_scripts: 'true', npm_config_audit: 'false', npm_config_update_notifier: 'false',
   });
+  mkdirSync(env.npm_config_prefix);
   function npm(tool, args) {
     const options = { cwd: home, env, encoding: 'utf8' };
     // Windows 的 .cmd 需要经命令解释器启动。直接运行 Node 自带的 npm 和 npx 入口。

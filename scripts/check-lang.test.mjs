@@ -1,7 +1,7 @@
 // node --test scripts/check-lang.test.mjs。所有改写都发生在系统临时目录。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { checkLang } from './check-lang.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const tmp = mkdtempSync(join(tmpdir(), 'botschool-lang-'));
+const tempRoot = realpathSync.native(tmpdir());
+const tmp = mkdtempSync(join(tempRoot, 'botschool-lang-'));
 after(() => rmSync(tmp, { recursive: true, force: true, maxRetries: 3 }));
 const zh = 'README.md', en = 'README.en.md', cnPage = 'docs/index.html', enPage = 'docs/en.html';
 const files = [zh, en, cnPage, enPage, 'docs/page.js', 'scripts/check-lang.mjs'];
@@ -49,7 +50,7 @@ test('版本、下载地址、命令和参数；命令行报出双方行号、�
   change(en, /v\d+\.\d+\.\d+\.tar\.gz/, 'v99.8.7.tar.gz', (output, line) => {
     assert.match(output, /README\.md:\d+：npx .*\/v\d+\.\d+\.\d+\.tar\.gz codex/);
     assert.ok(output.includes(`${en}:${line}：npx `) && output.includes('v99.8.7.tar.gz'));
-    const cli = spawnSync(process.execPath, [join(tmp, 'scripts/check-lang.mjs')], { cwd: tmpdir(), encoding: 'utf8' });
+    const cli = spawnSync(process.execPath, [join(tmp, 'scripts/check-lang.mjs')], { cwd: tempRoot, encoding: 'utf8' });
     assert.equal(cli.status, 1);
     assert.ok(cli.stderr.includes(output));
   });

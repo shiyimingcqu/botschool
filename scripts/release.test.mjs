@@ -1,7 +1,7 @@
 // node --test scripts/release.test.mjs。所有 Git 命令都在临时仓库里运行。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -14,7 +14,7 @@ const docs = ['README.md', 'README.en.md', 'ENROLL.md', 'platforms/orca.md', 'do
 const initial = '1.2.9';
 
 function fixture(t) {
-  const home = mkdtempSync(join(tmpdir(), 'BotSchool 版本 '));
+  const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'BotSchool 版本 '));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const repo = join(home, '教材');
   // 即使从 Git 钩子调用，也不能沿用外层的 GIT_DIR、索引或签名设置。

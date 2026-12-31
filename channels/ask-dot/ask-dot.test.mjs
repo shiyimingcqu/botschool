@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -222,7 +222,7 @@ test('退出码和每条错误原文都与说明表双向一致', () => {
 
 describe('用假终端问 Dot', { skip: process.platform !== 'win32', concurrency: 2 }, () => {
   before(() => {
-    root = mkdtempSync(join(tmpdir(), 'ask-dot '));
+    root = mkdtempSync(join(realpathSync.native(tmpdir()), 'ask-dot '));
     fake = join(root, 'orca.exe');
     powershell = join(process.env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe');
     const csc = join(process.env.SystemRoot, 'Microsoft.NET/Framework/v4.0.30319/csc.exe');

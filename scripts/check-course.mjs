@@ -1,7 +1,7 @@
 // node scripts/check-course.mjs。只读教材。课文里的反引号路径从教材根目录算，
 // 建队技能里的短路径和 Markdown 链接从所在目录算。
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, posix, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -243,7 +243,8 @@ export function checkCourse(texts = readCourse()) {
   return errors;
 }
 
-if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
+    realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   const errors = checkCourse();
   if (errors.length) {
     for (const message of errors) console.error(message);

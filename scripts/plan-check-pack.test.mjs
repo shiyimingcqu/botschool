@@ -12,7 +12,7 @@ const windows = process.platform === 'win32';
 const nodeDir = dirname(process.execPath);
 
 test('离线打包、解包，通过 botschool-plan 检查中英文方案，并保留安装命令', t => {
-  const root = mkdtempSync(join(tmpdir(), 'botschool-plan-'));
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'botschool-plan-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
   const home = join(root, 'home');
   mkdirSync(home);
@@ -26,6 +26,7 @@ test('离线打包、解包，通过 botschool-plan 检查中英文方案，并�
     npm_config_prefix: join(root, 'prefix'), npm_config_offline: 'true', npm_config_ignore_scripts: 'true',
     npm_config_audit: 'false', npm_config_update_notifier: 'false', npm_config_fund: 'false',
   };
+  mkdirSync(env.npm_config_prefix);
   function run(command, args, status = 0, cwd = root, cache = 'consumer-cache') {
     const result = spawnSync(command, args, {
       cwd, env: { ...env, npm_config_cache: join(root, cache) }, windowsHide: true, encoding: 'utf8', timeout: 30000,

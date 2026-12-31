@@ -1,7 +1,9 @@
 // node --test scripts/check.test.mjs。只在临时副本里改文件，每次只造一个错误。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -10,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { checkLang } from './check-lang.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
+const tempRoot = realpathSync.native(tmpdir());
 const page = 'docs/index.html';
 const enPage = 'docs/en.html';
 const guide = 'platforms/orca-setup.md';
@@ -18,7 +21,7 @@ const read = file => readFileSync(join(repo, file), 'utf8');
 let copy;
 
 before(() => {
-  copy = mkdtempSync(join(tmpdir(), 'BotSchool 检查 '));
+  copy = mkdtempSync(join(tempRoot, 'BotSchool 检查 '));
   cpSync(repo, copy, {
     recursive: true,
     filter: path => !['.git', 'node_modules'].includes(basename(path)),
@@ -55,7 +58,7 @@ function change(t, file, from, to) {
 
 function check(file, line, reason, count = 1) {
   const result = spawnSync(process.execPath, [join(copy, 'scripts/check.mjs')], {
-    cwd: tmpdir(), encoding: 'utf8', timeout: 10000,
+    cwd: tempRoot, encoding: 'utf8', timeout: 10000,
   });
   if (result.error) throw result.error;
   const { status, stdout, stderr } = result;
@@ -273,4 +276,47 @@ test('交班提示词漏了前缀', t => {
 test('入学须知的交班说明不完整', t => {
   const line = change(t, 'ENROLL.md', '我用的是 Orca，已经配置到第 4 步。', '我用的是 Orca。');
   check('ENROLL.md', line, '缺少交班说明：');
+});
+
+function checkLinked(t, name, expected, options = []) {
+  const link = join(copy, '脚本联接');
+  symlinkSync(join(copy, 'scripts'), link, process.platform === 'win32' ? 'junction' : 'dir');
+  t.after(() => unlinkSync(link));
+  const result = spawnSync(process.execPath, [...options, join(link, name)], {
+    cwd: copy, encoding: 'utf8', timeout: 10000, windowsHide: true,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1, `${name} 退出码 ${result.status}：${result.stdout}${result.stderr}`);
+  assert.match(result.stderr, expected);
+}
+
+test('从目录链接启动 check-lang，英文说明里的数字写错要报错', t => {
+  change(t, 'README.en.md', '175 lines', '178 lines');
+  checkLinked(t, 'check-lang.mjs', /README 中的数字或单位不同/);
+});
+
+test('从目录链接启动 check-course，空教材要报错', t => {
+  put(t, 'ENROLL.md', '');
+  checkLinked(t, 'check-course.mjs', /ENROLL\.md:1: 教材缺失或为空/);
+});
+
+// 页面检查先找浏览器，再读网页文件。只模拟找到了浏览器，坏文件应在启动浏览器前报错。
+const browserFound = ['--import', 'data:text/javascript,' + encodeURIComponent(`
+  import fs from 'node:fs';
+  import { syncBuiltinESMExports } from 'node:module';
+  const exists = fs.existsSync;
+  fs.existsSync = path => /chrome|edge/i.test(path) || exists(path);
+  syncBuiltinESMExports();
+`)];
+
+test('从目录链接启动 check-page，短片画面被清空要报错', t => {
+  put(t, 'docs/film.js', 'const BotSchoolFilm = { draw: () => ({ svg: "" }) };');
+  checkLinked(t, 'check-page.mjs', /页面检查失败：桌面 SVG 与改前不同/, browserFound);
+});
+
+test('从目录链接启动 check-page-en，缺少网页目录要报错', t => {
+  const docs = join(copy, 'docs');
+  renameSync(docs, docs + '-old');
+  t.after(() => renameSync(docs + '-old', docs));
+  checkLinked(t, 'check-page-en.mjs', /页面检查失败：ENOENT.*scandir.*docs/, browserFound);
 });

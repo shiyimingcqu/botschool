@@ -1,6 +1,6 @@
 // node scripts/check-lang.mjs。只读本地文件，不运行网页里的代码。
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, posix, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const home = fileURLToPath(new URL('../', import.meta.url));
@@ -430,7 +430,8 @@ export function checkLang(root = home) {
   return errors;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
+    realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   const problems = checkLang();
   if (problems.length) {
     for (const problem of problems) console.error(problem);

@@ -12,7 +12,7 @@ const windows = process.platform === 'win32';
 const nodeDir = dirname(process.execPath);
 
 test('本地 npm 包：两个空缓存离线运行，检查和原来的 codex 安装入口各用各的命令', t => {
-  const root = mkdtempSync(join(tmpdir(), 'botschool-pack-'));
+  const root = mkdtempSync(join(realpathSync.native(tmpdir()), 'botschool-pack-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
   const home = join(root, 'home');
   mkdirSync(home);
@@ -27,6 +27,8 @@ test('本地 npm 包：两个空缓存离线运行，检查和原来的 codex �
     npm_config_prefix: join(root, 'prefix'), npm_config_offline: 'true', npm_config_ignore_scripts: 'true',
     npm_config_audit: 'false', npm_config_update_notifier: 'false', npm_config_fund: 'false',
   };
+  // Node 20 自带的 npm 10 会在运行命令前检查 prefix 目录。
+  mkdirSync(env.npm_config_prefix);
   function run(name, args, cache, cwd = root) {
     // Windows 上直接交给 node 启动 npm 自带的脚本，包里的 .cmd 仍由 npx 实际调用。
     const cli = join(nodeDir, 'node_modules/npm/bin', `${name}-cli.js`);

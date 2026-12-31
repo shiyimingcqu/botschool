@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   appendFileSync, chmodSync, copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync,
-  readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
+  readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, parse, resolve } from 'node:path';
@@ -35,7 +35,8 @@ function expect(result, code = 0) {
 // 只给这一次运行的子进程装测试钩子。停在指定操作时，按顺序完成一次保存或运行第二个进程。
 // 不靠延时猜先后；第二个进程也只用同一份临时教材、同一个假家。
 function lab(t) {
-  const home = mkdtempSync(join(tmpdir(), 'BS 试装 '));
+  // 只展开系统临时目录的链接和 Windows 短路径。用例自己建的联接仍原样传给安装器。
+  const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'BS 试装 '));
   t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 2 }));
   const source = join(home, '教材');
   for (const name of ['scripts/install.mjs', 'package.json', ...materialSources]) {

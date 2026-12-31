@@ -666,7 +666,7 @@ export async function checkPages(checkEnglish, englishOnly = false) {
   catch (error) { console.error(`页面检查失败：${error.message}`); process.exitCode = 1; }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && (await import('node:fs')).realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   const { checkEnglish } = await import('./check-page-en.mjs');
   await checkPages(checkEnglish);
 }

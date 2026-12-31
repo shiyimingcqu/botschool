@@ -1,7 +1,6 @@
 // 单查英文页：node scripts/check-page-en.mjs [--shots <文件夹>]
 import { once } from 'node:events';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // 取指定小节的整个代码块，保留空格和换行，避免只匹配到多行命令里的第一行。
@@ -170,7 +169,8 @@ export async function checkEnglish(page, errors, shot, { click, checkButtons }) 
   return `${titles} 组队=${checked}/12 ${copies} README.en.md 逐字核对、英文文案、插图、布局、手动复制、语言切换`;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) &&
+    realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   const { checkPages } = await import('./check-page.mjs');
   await checkPages(checkEnglish, true);
 }

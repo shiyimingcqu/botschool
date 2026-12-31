@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync,
-  rmSync, statSync, utimesSync, writeFileSync,
+  realpathSync, rmSync, statSync, utimesSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ const minutesAgo = n => new Date(Date.now() - n * 60000).toISOString();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function fixture(t) {
-  const cwd = mkdtempSync(join(tmpdir(), 'BotSchool 模拟 Muse '));
+  const cwd = mkdtempSync(join(realpathSync.native(tmpdir()), 'BotSchool 模拟 Muse '));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const root = join(cwd, '任务 [一]');
   const path = ['-Path', root];

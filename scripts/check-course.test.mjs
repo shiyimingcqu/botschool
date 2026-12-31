@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -167,7 +167,7 @@ test('45 分钟那条经验不再给所有任务定半小时的门槛', () => {
 const root = fileURLToPath(new URL('../', import.meta.url));
 for (const method of ['安装', '直接复制']) {
   test(`${method}后只靠三个技能接任务、派活、求助、验收，不依赖教材目录`, t => {
-    const home = mkdtempSync(join(tmpdir(), 'botschool-course-'));
+    const home = mkdtempSync(join(realpathSync.native(tmpdir()), 'botschool-course-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     const dir = join(home, 'skills');
     const build = join(dir, 'build-team');
