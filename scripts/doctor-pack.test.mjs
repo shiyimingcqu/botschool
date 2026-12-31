@@ -27,8 +27,8 @@ test('本地 npm 包：两个空缓存离线运行，检查和原来的 codex �
     npm_config_prefix: join(root, 'prefix'), npm_config_offline: 'true', npm_config_ignore_scripts: 'true',
     npm_config_audit: 'false', npm_config_update_notifier: 'false', npm_config_fund: 'false',
   };
-  // Node 20 自带的 npm 10 会在运行命令前检查 prefix 目录。
-  mkdirSync(env.npm_config_prefix);
+  // npx 查找全局包时，Windows 用 prefix，macOS 和 Linux 用 prefix/lib。
+  mkdirSync(join(env.npm_config_prefix, 'lib'), { recursive: true });
   function run(name, args, cache, cwd = root) {
     // Windows 上直接交给 node 启动 npm 自带的脚本，包里的 .cmd 仍由 npx 实际调用。
     const cli = join(nodeDir, 'node_modules/npm/bin', `${name}-cli.js`);
@@ -66,6 +66,8 @@ test('本地 npm 包：两个空缓存离线运行，检查和原来的 codex �
   assert.equal(report.buildTeam.codex.status, 'missing');
   const skill = join(home, '.agents/skills/build-team/SKILL.md');
   assert.ok(!existsSync(skill));
+  // 在 Windows 上也核对 npm 10 在 macOS、Linux 上会查找的目录。
+  assert.ok(lstatSync(join(env.npm_config_prefix, 'lib')).isDirectory());
   assert.match(npx('botschool', [tarball, 'codex']), /已安装或更新/);
   assert.ok(lstatSync(skill).isFile());
   t.diagnostic(`${process.platform}：${pack.filename}，两个 ${windows ? '.cmd' : '符号链接'} 入口均已启动`);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync,
+  appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync,
   readFileSync, realpathSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -76,7 +76,7 @@ test('npm pack 打包后，在空缓存里用 npx 离线安装并核对教材', 
     npm_config_userconfig: join(home, 'empty.npmrc'), npm_config_globalconfig: join(home, 'global.npmrc'),
     npm_config_ignore_scripts: 'true', npm_config_audit: 'false', npm_config_update_notifier: 'false',
   });
-  mkdirSync(env.npm_config_prefix);
+  mkdirSync(join(env.npm_config_prefix, 'lib'), { recursive: true });
   function npm(tool, args) {
     const options = { cwd: home, env, encoding: 'utf8' };
     // Windows 的 .cmd 需要经命令解释器启动。直接运行 Node 自带的 npm 和 npx 入口。
@@ -97,6 +97,8 @@ test('npm pack 打包后，在空缓存里用 npx 离线安装并核对教材', 
   const tarball = readdirSync(home).find(file => file.endsWith('.tgz'));
   assert.ok(tarball, '没有生成 npm 安装包');
   assert.equal(tarball, filename);
+  // 在 Windows 上也核对 npm 10 在 macOS、Linux 上会查找的目录。
+  assert.ok(lstatSync(join(env.npm_config_prefix, 'lib')).isDirectory());
   const result = npm('npx', ['--offline', '--yes', `./${tarball}`, '--dir', join(home, '已安装')]);
   installed(home, cli, result);
   // 直接复制 build-team 时用短说明；从包里安装时同一位置应是完整说明。
