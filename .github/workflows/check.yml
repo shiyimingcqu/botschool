@@ -43,11 +43,11 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - name: 测试安装、电脑检查、文档、版本号、分工方案和 Muse 任务桥
+      - name: 测试安装、电脑检查、文档、浏览器启动、版本号、分工方案和 Muse 任务桥
         run: >-
           node --test --test-concurrency=2
           scripts/install.test.mjs scripts/install.safety.test.mjs
-          scripts/release.test.mjs scripts/check.test.mjs scripts/check-lang.test.mjs scripts/check-course.test.mjs
+          scripts/release.test.mjs scripts/check.test.mjs scripts/check-lang.test.mjs scripts/check-course.test.mjs scripts/check-page.test.mjs
           scripts/doctor.test.mjs scripts/doctor-pack.test.mjs
           scripts/plan-check.test.mjs scripts/plan-check-language.test.mjs scripts/plan-check-pack.test.mjs
           channels/muse-bridge/muse-bridge.test.mjs

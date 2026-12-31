@@ -2,26 +2,44 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runInNewContext } from 'node:vm';
 
-function findBrowser() {
+function installedPath(file) {
+  try { return realpathSync(file); }
+  catch { return existsSync(file) ? file : undefined; }
+}
+
+export function findBrowsers(platform = process.platform, lookup = installedPath) {
+  if (platform === 'linux') {
+    // 同一个程序常有两个链接。保留第一个命令名，避免启动失败后又试一遍。
+    const browsers = new Map();
+    for (const file of [
+      '/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable',
+      '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium', '/usr/bin/chromium-browser',
+    ]) {
+      const path = lookup(file);
+      if (path && !browsers.has(path)) browsers.set(path, file);
+    }
+    return [...browsers.values()];
+  }
   const dirs = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
-  const candidates = process.platform === 'win32' ? [
+  const candidates = platform === 'win32' ? [
     ...dirs.map(dir => join(dir, 'Microsoft/Edge/Application/msedge.exe')),
     ...dirs.map(dir => join(dir, 'Google/Chrome/Application/chrome.exe')),
   ] : [
     '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/usr/bin/microsoft-edge', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
   ];
-  return candidates.find(existsSync);
+  const first = candidates.find(existsSync);
+  return first ? [first] : [];
 }
 
 // 白名单只包含 docs 顶层的网页资源。
@@ -45,17 +63,13 @@ function pageServer() {
 }
 
 // 只连接这次启动的浏览器。用 DevTools 协议驱动一个独立标签页。
-async function connect(child, closed) {
-  const endpoint = await Promise.race([
-    new Promise(resolve => child.stderr.on('data', chunk => {
-      const url = chunk.toString().match(/ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[\w-]+/)?.[0];
-      if (url) resolve(url);
-    })),
-    closed.then(() => { throw Error('浏览器提前退出'); }),
-    delay(15000, null, { ref: false }).then(() => { throw Error('等待浏览器启动超时'); }),
-  ]);
+async function connect(endpoint, signal) {
   const socket = new WebSocket(endpoint);
-  await once(socket, 'open', { signal: AbortSignal.timeout(10000) });
+  signal.addEventListener('abort', () => socket.close(), { once: true });
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(Error('连不上浏览器的调试地址'));
+  });
   const events = new EventEmitter();
   let id = 0, sessionId;
   socket.onmessage = ({ data }) => {
@@ -577,49 +591,128 @@ async function sampleCase({ page, errors }, origin, { width, color, reduce, chec
   }
 }
 
-async function launch(browser, origin) {
-  const temp = mkdtempSync(join(tmpdir(), 'botschool-page-'));
-  let child, closed, page;
-  async function close() {
-    await page?.close().catch(() => {});
-    if (child?.pid) {
-      const timer = setTimeout(() => child.kill(), 3000);
-      await closed;
-      clearTimeout(timer);
+function hidePaths(text, temp) {
+  // Windows 下临时目录通常在个人目录里，先换掉最长的路径。浏览器可能用两种斜线。
+  const paths = [[temp, '<TEMP>'], [tmpdir(), '<TEMP>'], [process.env.RUNNER_TEMP, '<TEMP>'], [homedir(), '<HOME>']];
+  for (const [dir, label] of paths.filter(([dir]) => dir).sort(([a], [b]) => b.length - a.length)) {
+    const pattern = dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\\\\', '[\\\\/]');
+    text = text.replace(new RegExp(pattern, process.platform === 'win32' ? 'gi' : 'g'), label);
+  }
+  return text;
+}
+
+async function launch(browser, { spawnBrowser = spawn, connectBrowser = connect, timeout = 15000 }) {
+  const controller = new AbortController();
+  const group = process.platform === 'linux';
+  let temp, child, closed, page, timer, status, spawnError;
+  let tail = '';
+  function forceStop() {
+    // Linux 的启动脚本可能另起进程，仍占着错误输出管道。只结束这次新建的进程组。
+    if (group) {
+      try { process.kill(-child.pid, 'SIGKILL'); return; }
+      catch (error) { if (error.code === 'ESRCH') return; }
     }
-    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    child.kill('SIGKILL');
+  }
+  async function close() {
+    let force;
+    if (!page) controller.abort();
+    if (child?.pid && !status) {
+      if (page) {
+        page.close().catch(() => {});
+        force = setTimeout(forceStop, 3000);
+      } else forceStop();
+    }
+    await closed;
+    clearTimeout(force);
+    if (temp) rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
   try {
-    child = spawn(browser, ['--headless=new', `--user-data-dir=${join(temp, 'profile')}`, '--remote-debugging-port=0',
+    temp = mkdtempSync(join(tmpdir(), 'botschool-page-'));
+    child = spawnBrowser(browser, ['--headless=new', `--user-data-dir=${join(temp, 'profile')}`, '--remote-debugging-port=0',
+      '--remote-debugging-address=127.0.0.1',
       '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-sync',
       '--disable-component-update', '--disable-extensions', '--mute-audio', '--no-proxy-server',
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', 'about:blank'],
     {
-      stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true,
+      stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, detached: group,
       // Edge 也会在系统临时目录产生辅助文件，让它们随本次用户目录一起清理。
       env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp },
     });
-    closed = once(child, 'close');
-    page = await connect(child, closed);
-    const errors = new Set();
-    await prepare(page, origin, errors);
-    return { page, errors, close };
+    // close 比 exit 晚，等错误输出全部读完才能报出最后几行。启动命令本身也可能失败。
+    child.on('error', error => { spawnError = error; });
+    closed = new Promise(resolve => child.once('close', (code, signal) => {
+      if (child.pid) status = signal ? `信号 ${signal}` : `退出码 ${code}`;
+      resolve();
+    }));
+    const address = new Promise((resolve, reject) => {
+      let found = false;
+      child.stderr.on('error', reject);
+      child.stderr.setEncoding('utf8').on('data', chunk => {
+        const text = tail + chunk;
+        // 地址甚至可能在编号中间断开。等到分隔符，找到后仍要读，否则管道写满会卡住浏览器。
+        if (!found) {
+          const url = text.match(/ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\/[\w-]+(?=\s)/)?.[0];
+          if (url) { found = true; resolve(url); }
+        }
+        tail = text.slice(-8192);
+      });
+    });
+    const stopped = closed.then(() => { throw spawnError || Error('浏览器提前退出'); });
+    const expired = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Error('等待浏览器启动超时')), timeout);
+    });
+    const endpoint = await Promise.race([address, stopped, expired]);
+    page = await Promise.race([connectBrowser(endpoint, controller.signal), stopped, expired]);
+    return { page, errors: new Set(), close };
   } catch (error) {
     await close();
-    throw error;
+    const lines = hidePaths(tail, temp).trim().split(/[\r\n]+/).slice(-6).map(line => line.slice(-500));
+    const reason = hidePaths(`${browser}：${error.message}`, temp);
+    throw Error(`${reason}${status ? `（${status}）` : ''}\n  ${lines.join('\n  ') || '没有错误输出'}`);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-async function run(browser, jobs, shots, keyShots, checkEnglish, englishOnly) {
+export async function withBrowsers(browsers, jobs, check, options = {}) {
+  const failures = [];
+  for (const browser of browsers) {
+    const lanes = [];
+    try {
+      for (let i = 0; i < jobs; i++) lanes.push(await launch(browser, options));
+    } catch (error) {
+      await Promise.all(lanes.map(lane => lane.close()));
+      failures.push(error.message);
+      continue;
+    }
+    // 所有组都启动后才准备页面。此后的错误直接交给调用方，不能换浏览器重试。
+    try {
+      if (failures.length) (options.warn ?? console.warn)(`${failures.join('\n')}\n已改用 ${hidePaths(browser)}。`);
+      return await check(lanes);
+    } finally {
+      await Promise.all(lanes.map(lane => lane.close()));
+    }
+  }
+  throw Error(`浏览器都没能启动：\n${failures.join('\n')}`);
+}
+
+async function run(browsers, jobs, shots, keyShots, checkEnglish, englishOnly) {
   if (!englishOnly) checkOriginalFilm();
   if (shots) mkdirSync(shots, { recursive: true });
-  const server = pageServer(), lanes = [];
+  const server = pageServer();
   const start = performance.now();
   try {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
-    for (let i = 0; i < jobs; i++) lanes.push(await launch(browser, origin));
+    await withBrowsers(browsers, jobs, lanes => check(lanes, origin));
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+  async function check(lanes, origin) {
+    for (const { page, errors } of lanes) await prepare(page, origin, errors);
     if (keyShots) return await checkKeyShots(lanes[0], origin, keyShots);
     const { product } = await lanes[0].page.send('Browser.getVersion');
     console.log(`${product}：${jobs} 组并行检查。`);
@@ -639,17 +732,14 @@ async function run(browser, jobs, shots, keyShots, checkEnglish, englishOnly) {
     }
     console.log(`${cases.length} 组共用 ${((performance.now() - start) / 1000).toFixed(1)} 秒。`);
     if (shots) console.log(`截图目录：${shots}`);
-  } finally {
-    server.close();
-    server.closeAllConnections();
-    await Promise.all(lanes.map(lane => lane.close()));
   }
 }
 
 export async function checkPages(checkEnglish, englishOnly = false) {
-  const browser = findBrowser();
-  if (!browser) {
-    console.error('找不到本机的 Microsoft Edge 或 Google Chrome，无法实测介绍页。');
+  const browsers = findBrowsers();
+  if (!browsers.length) {
+    const supported = process.platform === 'linux' ? 'Microsoft Edge、Google Chrome 或 Chromium' : 'Microsoft Edge 或 Google Chrome';
+    console.error(`找不到本机的 ${supported}，无法实测介绍页。`);
     process.exitCode = 2;
     return;
   }
@@ -661,7 +751,7 @@ export async function checkPages(checkEnglish, englishOnly = false) {
       throw Error(englishOnly ? '用法：node scripts/check-page-en.mjs [--jobs 1|2] [--shots <文件夹>]' :
         '用法：node scripts/check-page.mjs [--jobs 1|2] [--shots <文件夹> | --key-shots <文件夹>]');
     }
-    await run(browser, keyShots ? 1 : Number(jobs), shots && resolve(shots), keyShots && resolve(keyShots), checkEnglish, englishOnly);
+    await run(browsers, keyShots ? 1 : Number(jobs), shots && resolve(shots), keyShots && resolve(keyShots), checkEnglish, englishOnly);
   }
   catch (error) { console.error(`页面检查失败：${error.message}`); process.exitCode = 1; }
 }
