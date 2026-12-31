@@ -1,0 +1,124 @@
+*{box-sizing:border-box}
+:root{--k:#201933;--y:#ffcf32;--bg:#fff6e4;--paper:white;--ink:var(--k);--line:3px solid var(--k);--shadow:5px 5px var(--k)}
+body{margin:0;font:17px/1.65 Arial,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+main,nav,.hero{width:min(1120px,91%);margin:auto}
+nav,.row,.actions{display:flex;align-items:center;gap:14px}
+nav{height:76px;font-weight:bold}
+nav strong{font:1000 26px Arial;margin-right:auto;letter-spacing:-1px}
+nav strong:before{content:'✦';color:#ff651e;margin-right:6px}
+a{color:inherit;text-underline-offset:4px}
+button,.btn{display:inline-block;font:inherit;font-weight:900;border:var(--line);background:white;color:var(--k);padding:9px 18px;border-radius:14px;cursor:pointer;box-shadow:3px 4px var(--k);text-decoration:none;transition:transform .18s}
+button:hover,.btn:hover{transform:translateY(-3px)}
+:focus-visible{outline:4px solid #458bff;outline-offset:5px}
+header{color:var(--k);border-block:var(--line);background:repeating-conic-gradient(from 7deg at 70% 62%,#ff7928 0 9deg,#ff9133 9deg 18deg)}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:64px 0 70px}
+.tag,h2 i{display:inline-block;background:var(--y);color:var(--k);border:var(--line);box-shadow:3px 3px var(--k);border-radius:9px;padding:4px 14px;transform:rotate(-3deg);font-weight:900}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(48px,6.2vw,86px);line-height:1.16;color:white;-webkit-text-stroke:.105em var(--k);paint-order:stroke fill;text-shadow:.055em .08em var(--k);margin:26px 0;font-weight:1000;letter-spacing:-.035em}
+h1 span{color:#ffe240}
+.hero p{font-size:clamp(18px,2vw,26px);font-weight:900}
+.actions{margin-top:24px;flex-wrap:wrap}
+.copy,button[aria-pressed=true]{background:var(--y)}
+#film{margin:40px auto 0;background:var(--paper);border:var(--line);border-radius:24px;box-shadow:var(--shadow);scroll-margin-top:24px}
+.film-stage{position:relative;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;text-align:center}
+.film-stage svg{display:block;width:100%;aspect-ratio:16/9;contain:layout paint;border-radius:21px 21px 0 0;background:#ff7928}
+#film-caption{position:absolute;inset:auto 0 2.2%;color:var(--caption);font-size:min(2.84vw,34.8px);line-height:1.2;font-weight:900;-webkit-text-stroke:.26em #1d1a39;paint-order:stroke fill}
+#film-caption.card{clip-path:inset(50%)}
+.film-controls{display:flex;align-items:center;gap:18px;padding:14px 20px 18px;border-top:var(--line)}
+.film-controls button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;line-height:1.25}
+.film-controls button span{width:1em}
+#film-toggle,.film-controls.ended #film-replay{background:var(--y)}
+.film-controls.ended #film-toggle{background:white}
+#film-progress{flex:1;min-width:0;height:36px;margin:0;accent-color:#d94808;cursor:pointer}
+#film-time{font:bold 15px/1.3 Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.film-notes{display:none}
+.art svg{width:100%;display:block;overflow:visible}
+.art{filter:drop-shadow(0 5px 0 #fff)}
+section{margin:78px 0}
+h2{font-size:clamp(28px,4vw,46px);line-height:1.32;margin-bottom:18px;letter-spacing:-.03em}
+h2 i{font-size:.62em;margin-right:14px;vertical-align:middle}
+.box,article{background:var(--paper);padding:30px;border:var(--line);border-radius:24px;box-shadow:var(--shadow)}
+.box{margin-top:24px}
+.row{flex-wrap:wrap}
+#say{margin:26px 0 18px;font-size:21px;font-weight:bold}
+#result{margin:24px 0 10px;font-weight:bold}
+#team{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
+.person{text-align:center;font-size:15px;background:#fff0d7;color:var(--k);border-radius:16px;padding:8px 0 14px;animation:pop .42s backwards}
+.person:nth-child(even){background:#e3edff}
+.person b{display:block;font-size:18px}
+.avatar{width:120px;height:130px;display:block;margin:auto}
+small{display:block;font-size:14px;margin-top:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
+.record{background:#302458;color:white}
+.record strong{color:var(--y);display:block;font-size:34px}
+#more .pair{align-items:stretch;margin:22px 0}
+article .avatar{float:right;width:96px;height:104px}
+h3{font-size:25px;margin-bottom:12px}
+article p+p,#join p+p{margin-top:12px}
+#join{background:#ff9133;color:var(--k)}
+code{display:block;word-break:break-all;overflow-wrap:anywhere;background:#fff9eb;border:var(--line);padding:16px;border-radius:14px;margin:18px 0;font:inherit}
+#join table{table-layout:fixed;width:100%;border-collapse:collapse;background:#fff9eb;margin:18px 0 10px;overflow-wrap:anywhere;font-size:clamp(14px,2vw,17px)}
+#join th,#join td{border:2px solid;padding:8px;text-align:left}
+#join thead{background:var(--y)}
+#join th:first-child{width:38%}
+#join th:nth-child(2){width:28%}
+#join strong{display:block;margin-top:16px;font-size:1.1em}
+footer{margin:48px 0}
+@keyframes pop{from{opacity:0;transform:translateY(15px) scale(.94)}}
+@keyframes lift{50%{transform:translateY(-9px)}}
+.float{animation:lift 3s ease-in-out infinite}
+/* English headings and the illustrated introduction. */
+/* Keep the two phrases together on either side of the explicit line break. */
+html[lang=en] h1{white-space:nowrap;font-size:min(5.75vw,74px);line-height:1.2;padding-block:.2em;margin-block:12px}
+html[lang=en] :is(h2,.tag,#jobs button,.person b){text-wrap:balance}
+html[lang=en] #jobs span{font-weight:normal;font-size:14px}
+html[lang=en] #jobs span::after{content:' ·'}
+html[lang=en] .person{padding-inline:6px;line-height:1.45;overflow-wrap:anywhere}
+html[lang=en] .person b{line-height:1.2;margin-bottom:6px}
+html[lang=en] code{word-break:normal}
+html[lang=en] footer p+p{margin-top:12px}
+#intro{list-style:none;padding:0;margin:40px auto 0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border:var(--line);border-radius:24px;box-shadow:var(--shadow)}
+#intro li{display:flex;align-items:center;justify-content:center;padding:8px 14px;font-size:clamp(17px,1.5vw,22px);font-weight:900;line-height:1.3;text-wrap:balance}
+#intro .avatar{width:clamp(76px,8vw,108px);height:auto}
+#join details{margin-top:24px;border-top:2px solid;padding-top:16px}
+#join summary{font-weight:bold;cursor:pointer}
+#join details p{margin-top:12px}
+#install{font:15px/1.5 Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--bg:#191627;--paper:#2e2943;--ink:#fff6e4}header{background:repeating-conic-gradient(at 70% 62%,#f97022 0 9deg,#ff8938 9deg 18deg)}#film{border-color:var(--ink);box-shadow:5px 5px #120f24}#film-progress{accent-color:#ff9133;color-scheme:dark}}
+@media(max-width:800px){
+.hero,.pair{grid-template-columns:1fr}
+.hero{padding:34px 0 26px;text-align:center}
+.art{display:none}
+.actions{justify-content:center;gap:10px}
+nav{min-height:62px;height:auto;flex-wrap:wrap;padding-block:7px;font-size:14px;gap:8px}nav strong{font-size:21px}
+button,.btn{padding:8px 10px;font-size:15px}
+section{margin:48px 0}
+body{font-size:16px}
+.box,article{padding:18px}
+#team,#jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.person{font-size:13px}
+h2 i{display:table;margin-bottom:14px}
+h1{font-size:13vw;margin:18px 0}
+html[lang=en] h1{font-size:min(12vw,74px);margin-block:10px}
+html[lang=en] .tag{font-size:15px}
+html[lang=en] #jobs button{line-height:1.35;padding-inline:6px}
+html[lang=en] #jobs span{display:block;font-size:13px}
+html[lang=en] #jobs span::after{content:none}
+html[lang=en] #modes{gap:8px}
+html[lang=en] .person b{font-size:16px}
+html[lang=en] .person .avatar{max-width:100%;height:auto}
+#intro{margin-top:24px}
+#intro li{flex-direction:column;justify-content:start;padding:0 4px 16px;text-align:center;font-size:clamp(14px,3.6vw,17px)}
+#film{margin-top:24px;margin-inline:min(0px,calc((100% - 306px)/2))}
+#film-caption{position:static;color:var(--ink);-webkit-text-stroke:0;font-size:clamp(16px,4.4vw,21px);line-height:1.4;min-height:2.05em;padding:.4em 4px 0;text-wrap:balance}
+#film-caption.heading{clip-path:inset(50%)}
+.film-controls{display:grid;grid-template-columns:auto 1fr auto;gap:4px 6px;border:0;padding:0 12px 14px;text-align:center}
+#film-progress{grid-row:1;grid-column:1/-1;width:100%}
+#film-time{font-size:14px}
+.film-notes{display:block;margin:0 12px;padding:10px 0 12px;border-top:1px solid;font-size:15px;line-height:1.6}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:410px){
+html[lang=zh-CN] nav{column-gap:5px}
+html[lang=zh-CN] nav .btn{padding-inline:6px}
+}

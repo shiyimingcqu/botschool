@@ -5,97 +5,43 @@
 <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='32'%20height='32'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23ff7928'/%3E%3Cpath%20d='M16%204l3%209%209%203-9%203-3%209-3-9-9-3%209-3z'%20fill='%23fff'/%3E%3C/svg%3E">
 <title>BotSchool · 让你的 bot 学会带团队</title>
 <meta name="description" content="教 AI 去带 AI。让领导 bot 学会组队、派活和验收。免费开源，一句话入学。">
-<style>
-*{box-sizing:border-box}
-:root{--k:#201933;--y:#ffcf32;--bg:#fff6e4;--paper:white;--ink:var(--k);--line:3px solid var(--k);--shadow:5px 5px var(--k)}
-body{margin:0;font:17px/1.65 Arial,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
-main,nav,.hero{width:min(1120px,91%);margin:auto}
-nav,.row,.actions{display:flex;align-items:center;gap:14px}
-nav{height:76px;font-weight:bold}
-nav strong{font:1000 26px Arial;margin-right:auto;letter-spacing:-1px}
-nav strong:before{content:'✦';color:#ff651e;margin-right:6px}
-a{color:inherit;text-underline-offset:4px}
-button,.btn{display:inline-block;font:inherit;font-weight:900;border:var(--line);background:white;color:var(--k);padding:9px 18px;border-radius:14px;cursor:pointer;box-shadow:3px 4px var(--k);text-decoration:none;transition:transform .18s}
-button:hover,.btn:hover{transform:translateY(-3px)}
-:focus-visible{outline:4px solid #458bff;outline-offset:5px}
-header{color:var(--k);border-block:var(--line);background:repeating-conic-gradient(from 7deg at 70% 62%,#ff7928 0 9deg,#ff9133 9deg 18deg)}
-.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:64px 0 70px}
-.tag,h2 i{display:inline-block;background:var(--y);color:var(--k);border:var(--line);box-shadow:3px 3px var(--k);border-radius:9px;padding:4px 14px;transform:rotate(-3deg);font-weight:900}
-h1,h2,h3,p{margin:0}
-h1{font-size:clamp(48px,6.2vw,86px);line-height:1.16;color:white;-webkit-text-stroke:.105em var(--k);paint-order:stroke fill;text-shadow:.055em .08em var(--k);margin:26px 0;font-weight:1000;letter-spacing:-.035em}
-h1 span{color:#ffe240}
-.hero p{font-size:clamp(18px,2vw,26px);font-weight:900}
-.actions{margin-top:24px;flex-wrap:wrap}
-.copy,button[aria-pressed=true]{background:var(--y)}
-#show{display:flex;align-items:center;gap:8px}
-#show img{width:53px;border-radius:5px}
-.art svg{width:100%;display:block;overflow:visible}
-.art{filter:drop-shadow(0 5px 0 #fff)}
-section{margin:78px 0}
-h2{font-size:clamp(28px,4vw,46px);line-height:1.32;margin-bottom:18px;letter-spacing:-.03em}
-h2 i{font-size:.62em;margin-right:14px;vertical-align:middle}
-.box,article{background:var(--paper);padding:30px;border:var(--line);border-radius:24px;box-shadow:var(--shadow)}
-.box{margin-top:24px}
-.row{flex-wrap:wrap}
-#say{margin:26px 0 18px;font-size:21px;font-weight:bold}
-#result{margin:24px 0 10px;font-weight:bold}
-#team{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}
-.person{text-align:center;font-size:15px;background:#fff0d7;color:var(--k);border-radius:16px;padding:8px 0 14px;animation:pop .42s backwards}
-.person:nth-child(even){background:#e3edff}
-.person b{display:block;font-size:18px}
-.avatar{width:120px;height:130px;display:block;margin:auto}
-small{display:block;font-size:14px;margin-top:14px}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
-.record{background:#302458;color:white}
-.record strong{color:var(--y);display:block;font-size:34px}
-#more .pair{align-items:stretch;margin:22px 0}
-article .avatar{float:right;width:96px;height:104px}
-h3{font-size:25px;margin-bottom:12px}
-article p+p,#join p+p{margin-top:12px}
-#join{background:#ff9133;color:var(--k)}
-code{display:block;word-break:break-all;overflow-wrap:anywhere;background:#fff9eb;border:var(--line);padding:16px;border-radius:14px;margin:18px 0;font:inherit}
-#join table{table-layout:fixed;width:100%;border-collapse:collapse;background:#fff9eb;margin:18px 0 10px;overflow-wrap:anywhere;font-size:clamp(14px,2vw,17px)}
-#join th,#join td{border:2px solid;padding:8px;text-align:left}
-#join thead{background:var(--y)}
-#join th:first-child{width:38%}
-#join th:nth-child(2){width:28%}
-#join strong{display:block;margin-top:16px;font-size:1.1em}
-footer{margin:48px 0}
-dialog{width:min(94%,1024px);border:var(--line);border-radius:18px;background:var(--paper);color:inherit}
-dialog::backdrop{background:#130e26cc}
-video{display:block;width:100%;aspect-ratio:16/9;margin-top:15px}
-@keyframes pop{from{opacity:0;transform:translateY(15px) scale(.94)}}
-@keyframes lift{50%{transform:translateY(-9px)}}
-.float{animation:lift 3s ease-in-out infinite}
-@media(prefers-color-scheme:dark){:root{--bg:#191627;--paper:#2e2943;--ink:#fff6e4}header{background:repeating-conic-gradient(at 70% 62%,#f97022 0 9deg,#ff8938 9deg 18deg)}}
-@media(max-width:800px){
-.hero,.pair{grid-template-columns:1fr}
-.hero{padding:34px 0 14px;text-align:center}
-.art{max-width:460px;margin:auto}
-.actions{justify-content:center;gap:10px}
-nav{height:62px;font-size:14px;gap:10px}nav strong{font-size:21px}
-button,.btn{padding:8px 10px;font-size:15px}
-section{margin:48px 0}
-body{font-size:16px}
-.box,article{padding:18px}
-#team,#jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.person{font-size:13px}
-h2 i{display:table;margin-bottom:14px}
-h1{font-size:13vw;margin:18px 0}
-#show img{width:38px}
-}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
-<nav><strong>BotSchool</strong><a href="#demo">试组队</a><a href="#join">入学</a><a class="btn" href="https://github.com/shiyimingcqu/botschool">GitHub</a></nav>
+<link rel="alternate" hreflang="zh-CN" href="https://shiyimingcqu.github.io/botschool/">
+<link rel="alternate" hreflang="en" href="https://shiyimingcqu.github.io/botschool/en.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://shiyimingcqu.github.io/botschool/">
+<meta property="og:title" content="BotSchool · 让你的 bot 学会带团队">
+<meta property="og:description" content="教 AI 去带 AI。让领导 bot 学会组队、派活和验收。免费开源，一句话入学。">
+<meta property="og:image" content="https://shiyimingcqu.github.io/botschool/share-zh.png">
+<meta property="og:image:alt" content="BotSchool · 让你的 bot 学会带团队">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="page.css">
+<nav><strong>BotSchool</strong><a href="#demo">试组队</a><a href="#join">入学</a><a href="en.html" lang="en" hreflang="en">English</a><a class="btn" href="https://github.com/shiyimingcqu/botschool">GitHub</a></nav>
 <header><div class="hero">
 <div><div class="tag">请了十个 AI 员工，最忙的是你？</div>
 <h1>让你的 bot<br><span>学会带团队</span></h1>
 <p>教 AI 去带 AI。你只跟领导 bot 说话。</p>
-<div class="actions"><button class="copy" aria-live="polite">复制一句话入学</button><button id="show"><img src="poster.jpg" alt="">▶ 看视频 · 61 秒</button></div>
+<div class="actions"><button class="copy" aria-live="polite">复制一句话入学</button><a class="btn" href="#film"><span aria-hidden="true">▶</span> 看动画 · 61 秒</a></div>
 <small>免费开源 · 推荐在 <a href="https://orca.dev/">Orca</a> 里用</small></div>
 <div class="art" aria-hidden="true"></div></div></header>
-<dialog aria-label="BotSchool 介绍视频"><button id="closeVideo">关闭视频 ×</button><video controls playsinline preload="none" poster="poster.jpg"></video></dialog>
 <main>
+<section id="film" aria-label="BotSchool 介绍动画，无声，带字幕" tabindex="-1">
+  <div class="film-stage">
+    <svg viewBox="0 0 1920 1080" aria-hidden="true" focusable="false"></svg>
+    <p id="film-caption" aria-live="polite" aria-atomic="true"></p>
+  </div>
+  <div class="film-controls">
+    <button id="film-toggle" aria-label="播放介绍动画"><span aria-hidden="true">▶</span>播放</button>
+    <input id="film-progress" type="range" aria-label="介绍动画进度" min="0" step="0.01" value="0">
+    <span id="film-time" aria-hidden="true"></span>
+    <button id="film-replay" aria-label="重播介绍动画"><span aria-hidden="true">↻</span>重播</button>
+  </div>
+  <div class="film-notes">
+    <p>动画演示，非实际运行画面。</p>
+    <p>Dot 需要能用它的 ChatGPT 套餐。</p>
+    <p>数字来自一个真实项目的派活记录。</p>
+  </div>
+</section>
 <section id="demo">
 <h2><i>01</i>一句话，拉起一支团队</h2>
 <p>领导 bot 先核对模型和额度，问你要多快、做到哪一步、能用多少额度。再列出人数、分工、模型和技能。</p>
@@ -123,7 +69,7 @@ h1{font-size:13vw;margin:18px 0}
 </figure>
 <div class="pair">
 <article><span data-kind="dot"></span><h3>ChatGPT Dot</h3>
-<p>需要能用 Dot 的 ChatGPT 套餐。六个 GPT-6.2 Astra 子代理一起上，走 Dot 单独的额度，不占你的 Codex 额度。</p>
+<p>先确认你订的 ChatGPT 服务支持 Dot。六个 GPT-6.2 Astra 子代理一起上，走 Dot 单独的额度，不占你的 Codex 额度。</p>
 <p>Dot 每天有上限。需要装了 Orca 和 Codex CLI 的 Windows 电脑。</p></article>
 <article><span data-kind="muse"></span><h3>Meta Muse</h3>
 <p>免费版也能进队。邀请好友最多能领 300 亿 token，规则以 Muse 内显示为准。</p>
@@ -142,153 +88,13 @@ h1{font-size:13vw;margin:18px 0}
 <footer><h3>哪些平台试过了？</h3>
 <p>Orca 左边栏的 bot 长期在岗，试走完成了入学、提问和提交方案。OpenClaw 只有说明，没试走。</p>
 <p>Codex、反重力、OpenCode 和 Claude Code 用临时子 agent，岗位说明可复用，持续工作要保持主对话开着。</p>
-<p>Codex CLI 非交互靠人工协助交方案。交互试走时教材下载和写入被拒，两个技能没备齐，四项没问齐，草案缺逐岗模型和技能。反重力提交了方案，核验了待装资料和手册，没测安装和交付。OpenCode 只做了登录预检，未创建模型会话。Claude Code 只有说明，没试走。</p>
+<p>Codex 新版在本地试到问任务，没测四问和方案。旧版交互试走受权限限制，只到草案：两个技能没备齐，四项没问齐，缺逐岗模型和技能。旧版非交互靠人工协助交方案。</p>
+<p>反重力提交了方案，核验了待装资料和手册，没测安装和交付。OpenCode 用自带的免费模型走到了团队方案，没确认剩余额度，没测安装和交付。Claude Code 只有说明，没试走。</p>
 <div class="actions"><a href="https://github.com/shiyimingcqu/botschool/blob/main/试课记录.md">试课记录 ↗</a><a href="https://github.com/shiyimingcqu/botschool">GitHub 仓库 ↗</a></div></footer>
 </main>
 <script src="cast.js"></script>
 <script src="scenes.js"></script>
-<script>
-const M = (kind,role,tier,skill)=>({kind,role,tier,skill});
-const TEAMS = {
-  chain:{
-    say:"给 50 家连锁门店做一套管理系统：收银、库存、会员、财务，加总部看板",
-    fastSay:"四块业务同时开工，查资料派给外援，写和查分开",
-    fast:[
-      M("dev","收银订单","贵","按项目现写"),
-      M("dev","库存采购","中","按项目现写"),
-      M("dev","会员财务","贵","按项目现写"),
-      M("page","总部看板","中","接口核对"),
-      M("page","门店页面","中","接口核对"),
-      M("review","审查","贵","风险审查"),
-      M("test","测试","便宜","数字核对"),
-      M("test","发布","中","发布检查"),
-      M("dot","Dot","外援","查资料")
-    ],
-    balanceSay:"先打通收银和库存，再做会员、财务和看板",
-    balance:[
-      M("dev","交易与财务","贵","按项目现写"),
-      M("dev","库存采购","中","按项目现写"),
-      M("page","页面","中","接口核对"),
-      M("review","审查","贵","风险审查"),
-      M("test","测试与发布","便宜","数字核对")
-    ],
-    saveSay:"一块一块排队做，管钱的地方仍用强模型把关",
-    save:[
-      M("dev","主力开发","中","按项目现写"),
-      M("review","审查","贵","风险审查"),
-      M("test","测试","便宜","数字核对")
-    ]
-  },
-  shop:{
-    say:"做一个跨境电商平台：多语言商城、支付、物流跟踪、商家后台和 AI 客服",
-    fastSay:"商城、支付、物流和客服并行，外援去查各国规定",
-    fast:[
-      M("dev","支付订单","贵","按项目现写"),
-      M("dev","物流跟踪","中","按项目现写"),
-      M("dev","AI客服","中","按项目现写"),
-      M("page","商城页面","中","接口核对"),
-      M("page","商家后台","中","接口核对"),
-      M("review","审查","贵","风险审查"),
-      M("test","测试","便宜","数字核对"),
-      M("muse","Muse","外援","查资料")
-    ],
-    balanceSay:"先让一个国家能下单，再加语言、物流和客服",
-    balance:[
-      M("dev","支付订单","贵","按项目现写"),
-      M("dev","物流与客服","中","按项目现写"),
-      M("page","页面","中","接口核对"),
-      M("review","审查","贵","风险审查"),
-      M("test","测试","便宜","数字核对")
-    ],
-    saveSay:"先做一种语言、一个国家，跑通再扩",
-    save:[
-      M("dev","主力开发","中","按项目现写"),
-      M("review","审查","贵","风险审查"),
-      M("test","测试","便宜","数字核对")
-    ]
-  },
-  launch:{
-    say:"新品下个月上市：做市场调研、宣传文案、短视频脚本和官网",
-    fastSay:"调研先交底，文案、视频和官网跟着同时做",
-    fast:[
-      M("dot","Dot","外援","查资料"),
-      M("dev","文案","中","按项目现写"),
-      M("dev","视频脚本","中","按项目现写"),
-      M("page","官网","中","接口核对"),
-      M("review","审稿","贵","按项目现写")
-    ],
-    balanceSay:"一个人写文案和脚本，口径更统一",
-    balance:[
-      M("dev","文案与脚本","中","按项目现写"),
-      M("page","官网","中","接口核对"),
-      M("review","审稿","贵","按项目现写")
-    ],
-    saveSay:"先出文案，再改成脚本和官网，排队做",
-    save:[
-      M("dev","内容与官网","便宜","按项目现写"),
-      M("review","审稿","贵","按项目现写")
-    ]
-  },
-  refund:{
-    say:"查一下网店退款金额为什么算错了",
-    special:"这件活拆开也快不了，一个人查，一个人核对",
-    any:[
-      M("dev","主力开发","贵","按项目现写"),
-      M("review","审查","贵","风险审查")
-    ]
-  }
-};
-
-const $=s=>document.querySelector(s);
-$('.art').innerHTML='<svg viewBox="0 0 640 490">'+
-win(137,115,.54,-9,'dev','卡住了！',BLUE)+win(514,75,.48,9,'test','谁验收？',PINK)+
-boss(138,300,.53,{eye:'joy',m:'smile',l:[-159,120],r:[146,80]})+
-'<g class="float">'+ch('lead',334,372,.74,{eye:'cool',m:'smile',r:[161,-46],l:[-158,6]})+'</g>'+
-ch('dev',545,318,.4,{m:'smile'})+ch('page',483,468,.37,{m:'smile'})+ch('rev',592,467,.38,{m:'smile'})+
-g(312,433,1,rr(-86,-30,172,60,14,YEL,6)+tx(0,11,'领导 bot',32),-6)+'</svg>';
-function avatar(k){
- return '<svg class="avatar" aria-hidden="true" viewBox="0 0 120 130">'+ch(k==='review'?'rev':k==='leader'?'lead':k,60,111,.28,{m:'smile'})+'</svg>';
-}
-document.querySelectorAll('[data-kind]').forEach(e=>e.innerHTML=avatar(e.dataset.kind));
-let task='chain',mode='balance';
-function render(){
- const t=TEAMS[task],team=t.any||t[mode];
- $('#say').textContent='你说：“'+t.say+'”';
- $('#result').textContent='领导 bot 安排 '+team.length+' 位成员 · '+(t.special||t[mode+'Say']);
- $('#team').innerHTML=team.map((m,i)=>'<div class="person" style="animation-delay:'+i*45+'ms">'+avatar(m.kind)+'<b>'+m.role+'</b>'+(m.tier==='外援'?'外援': '模型成本：'+({中:'中等',贵:'高',便宜:'低'}[m.tier]))+'<br>技能：'+m.skill+'</div>').join('');
- document.querySelectorAll('[data-choice]').forEach(e=>e.setAttribute('aria-pressed',[task,mode].includes(e.dataset.choice)));
-}
-function choices(id,labels){
- for(const [key,label] of Object.entries(labels)){
-  const b=document.createElement('button');
-  b.textContent=label;b.dataset.choice=key;
-  b.onclick=()=>{if(id==='#jobs')task=key;else mode=key;render()};
-  $(id).append(b);
- }
-}
-choices('#jobs',{chain:'大型 · 连锁门店',shop:'大型 · 跨境电商',launch:'中型 · 新品上市',refund:'小型 · 退款算错'});
-choices('#modes',{fast:'快',balance:'平衡',save:'省'});
-render();
-const movie=$('video'),dialog=$('dialog');
-$('#show').onclick=()=>{
- dialog.showModal();
- if(!movie.src)movie.src='botschool.mp4';
- movie.play().catch(()=>{if(dialog.open)movie.controls=true});
-};
-$('#closeVideo').onclick=()=>dialog.close();
-dialog.onclose=()=>movie.pause();
-document.querySelectorAll('.copy').forEach(btn=>{
- btn.onclick=async()=>{
-  const p=$('#prompt');
-  try{await navigator.clipboard.writeText(p.textContent);btn.textContent='已复制，发给 bot'}
-  catch{
-   location.hash='join';
-   const r=document.createRange();r.selectNodeContents(p);
-   getSelection().removeAllRanges();getSelection().addRange(r);
-   btn.textContent='已选中，请手动复制';
-  }
-  setTimeout(()=>btn.textContent='复制一句话入学',2500);
- };
-});
-</script>
+<script defer src="film.js"></script>
+<script defer src="player.js"></script>
+<script src="page.js"></script>
 </html>

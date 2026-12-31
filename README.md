@@ -4,7 +4,7 @@
 
 BotSchool 教 AI 去带 AI。你只跟领导 bot（带队的 AI）说话：点头，它就带队交一件、接一件。员工卡住先找它；它解决不了，或需要你拍板，才来找你。
 
-[试试组队演示](https://shiyimingcqu.github.io/botschool/#demo) · [看 61 秒介绍视频](docs/botschool.mp4) · 免费开源
+[试试组队演示](https://shiyimingcqu.github.io/botschool/#demo) · [看 61 秒介绍动画](https://shiyimingcqu.github.io/botschool/#film) · 免费开源
 
 ## 一条提示词入学
 
@@ -32,12 +32,16 @@ OpenClaw 官方文档说明能建长期 agent（能长期干活的 AI），我�
 如果 AI 下载或存放教材时被拦住，你可以在电脑上打开终端，复制下面一行运行（需要 Node.js 20 或更新版本，自带 npx）。这是 Codex 的例子；用 Claude Code 就把最后的 `codex` 换成 `claude-code`，反重力换成 `antigravity`，OpenCode 换成 `opencode`。
 
 ```sh
-npx https://github.com/shiyimingcqu/botschool/archive/refs/tags/v0.1.1.tar.gz codex
+npx https://github.com/shiyimingcqu/botschool/archive/refs/tags/v0.1.2.tar.gz codex
 ```
+
+也可以把 `codex` 换成 [`openclaw`](platforms/openclaw.md)、[`workbuddy`](platforms/workbuddy.md)、[`cursor`](platforms/cursor.md)、[`gemini-cli`](platforms/gemini-cli.md) 或 [`copilot-cli`](platforms/copilot-cli.md)。装好后，点对应的链接看怎么确认客户端找到了技能。
 
 Orca 只给指定的 bot 装：把 `codex` 换成 `orca --dir "领导 bot 的家目录"`，引号里填实际路径。已下载仓库的，也可以在仓库里运行 `node scripts/install.mjs codex`。
 
-在命令末尾加 `--check` 检查，加 `--dry-run` 预览要写的文件，加 `--uninstall` 卸载。更新时用这里最新的命令，里面的版本号会变。更新和卸载都会保留并列出你改过的教材。遇到已有的同名文件夹，工具会先核对安装记录，确认不了就停下。
+在命令末尾加 `--check` 核对教材文件，加 `--dry-run` 预览要写的文件，加 `--uninstall` 卸载。更新时用这里最新的命令，里面的版本号会变。更新和卸载都会保留并列出你改过的教材。遇到已有的同名文件夹，工具会先核对安装记录，确认不了就停下。
+
+在仓库根目录运行 `node scripts/doctor.mjs`（安装包里的命令叫 `botschool-doctor`），就能检查 Node.js、Git、十个平台和建队教材。支持 Claude Code、Codex、反重力、OpenCode、OpenClaw、WorkBuddy、Cursor、Gemini CLI、GitHub Copilot CLI 和 Orca，只用其中一个就行。要查某个 Orca 助手的教材，加 `--orca-dir "助手的家目录"`；要看完整结果，加 `--json`。
 
 **装好后，还要把上面的[入学提示词](#一条提示词入学)发给你的领导 AI**，告诉它 `build-team` 已经装好。工具只装建队技能和配套资料，六节课仍要读，带队手册还要按你的情况填写。
 
@@ -48,6 +52,8 @@ Orca 只给指定的 bot 装：把 `codex` 换成 `orca --dir "领导 bot 的家
 组队前，它先看你接了哪些模型、几个账号、额度（能用多少）剩多少。**每次都先问你四件事**：额度对不对；要快、平衡还是要省；做到什么程度；额度能用多少。
 
 你答了，它再定几个 bot、每个干什么、任务多难、用什么模型、装哪些 skill（技能包），列成一份方案给你批准。见 [build-team](build-team/SKILL.md)。
+
+批准前，可以在仓库根目录运行 `node scripts/plan-check.mjs plan.md`，装了命令也可以运行 `botschool-plan plan.md`，把 `plan.md` 换成你的方案文件路径。它会按行指出分工、模型、技能和验收安排里可能漏写或写错的地方，不会改动原文。
 
 一个真实项目一天有 100 多条派活，大部分交接和返工都没惊动主人。数字来自该项目的派活记录，不代表学员成绩。
 
@@ -104,6 +110,7 @@ Claude Code、Codex、反重力、OpenCode 的带队方式相同：临时子 age
 | [OpenCode](platforms/opencode.md) | 临时子 agent，见上。 | 用自带免费模型走到了团队方案，中断后能续接，方案末尾只问是否批准开工。但问任务时混问了装技能，没确认剩余额度就给了方案，教材已补，没重测。没测装技能和交付。 |
 | [OpenClaw](platforms/openclaw.md) | 官方文档说明能建长期 agent，派活和求助方式尚未实测。 | 只有说明，没试走。 |
 | [WorkBuddy](platforms/workbuddy.md) | 可当 Orca 配置向导，也可按自己的权限读课。官方说明有多智能体并行，未确认能否手动建子 agent。 | 仅核对官方说明，没试走。 |
+| [Cursor](platforms/cursor.md)、[Gemini CLI](platforms/gemini-cli.md)、[GitHub Copilot CLI](platforms/copilot-cli.md) | 可用安装器把教材放进各自的技能目录。 | 测过文件安装，没在客户端里试走。 |
 
 ## 它带什么回去
 
@@ -124,6 +131,8 @@ Claude Code、Codex、反重力、OpenCode 的带队方式相同：临时子 age
 ## 修改内容
 
 提交前，在仓库根目录运行 `node scripts/check.mjs`，无需安装依赖。如果检查报错，按提示的文件名和行号修改后再运行一次。
+
+改了随安装包一起发的教材，就要升版本号。先用 `node scripts/release.mjs patch --dry-run` 预览，确认后去掉 `--dry-run`，就会一起更新 `package.json` 和文档里的下载地址。`patch` 把最后一位加一；换成 `minor` 会把中间一位加一、最后一位归零，也可以直接填更高的版本号（如 `1.2.3`）。改完再跑一次检查。工具不会替你提交、打标签或推送。
 
 改了介绍页，再用 Node.js 22.4 以上版本和本机的 Edge 或 Chrome 运行 `node scripts/check-page.mjs`，加 `--shots <文件夹>` 可保存截图。
 

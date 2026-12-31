@@ -1,11 +1,18 @@
 {
   "name": "botschool",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
-  "bin": { "botschool": "scripts/install.mjs" },
+  "bin": {
+    "botschool": "scripts/install.mjs",
+    "botschool-doctor": "scripts/doctor.mjs",
+    "botschool-plan": "scripts/plan-check.mjs"
+  },
   "engines": { "node": ">=20" },
   "files": [
     "scripts/install.mjs",
+    "scripts/doctor.mjs",
+    "scripts/plan-check.mjs",
+    "templates/lead-bot-team/SKILL.md",
     "build-team/*.md",
     "build-team/role-skills/*/SKILL.md",
     "skills-catalog/README.md",

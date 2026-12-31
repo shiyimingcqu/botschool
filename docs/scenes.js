@@ -41,6 +41,7 @@
   var DURATION = 6;                 // 一轮秒数
   var BEST = { wall: 4.95, team: 4.95 }; // 减少动态效果时停的帧
   var FRAME_MS = 1000 / 30;         // 约 30 帧/秒，够顺也省电
+  var english = document.documentElement.lang === "en";
 
   /* ---------- 小工具 ---------- */
   function bsClamp(k) { return Math.max(0, Math.min(1, k)); }
@@ -137,7 +138,7 @@
     var plateX = bsMix(pivotX + Math.sin(lean * Math.PI / 180) * 112, 566, bsIo(pk));
     var plateY = bsMix(GY - 126, GY - 34, pk * pk) + (pk > 0 && pk < 1 ? -Math.sin(pk * Math.PI) * 10 : 0);
     var plate = g(plateX, plateY, bsMix(1, 0.86, pk),
-      rr(-76, -38, 152, 76, 14, YEL, 8) + tx(0, 17, "报错", 48, RED) +
+      rr(-76, -38, 152, 76, 14, YEL, 8) + tx(0, 17, english ? "Error" : "报错", 48, RED) +
       cc(-62, -24, 5, K, 0) + cc(62, -24, 5, K, 0),
       bsMix(-3 + lean, -13, bsIo(pk)));
     /* 推墙时墙面的裂纹 */
@@ -240,7 +241,7 @@
   function bsTeamScene(t) {
     var GY = 340;
     var h = bsBackdrop(150, 150, 118, YEL) + bsBackdrop(586, 150, 108, SKY) + bsGround(GY);
-    var jobs = ["接口", "页面", "测试", "文档", "数据", "审查"];
+    var jobs = english ? ["API", "UI", "Test", "Docs", "Data", "QA"] : ["接口", "页面", "测试", "文档", "数据", "审查"];
     var cols = [W, YEL, PINK, W, "#bfe9ff", YEL];
     var spots = [                       // 六个一排站队，Muse 进队站队尾
       { x: 66, y: 346, s: 0.36 }, { x: 140, y: 346, s: 0.36 }, { x: 214, y: 346, s: 0.36 },
@@ -269,7 +270,7 @@
       /* 手里的活：举在头顶，跟着小人一起动 */
       var cardY = y - 262 * p.s * pop + Math.sin(t * 6.5 + i * 1.7) * 2.5;
       dots += bsCard(p.x, cardY, 74 * pop + 0.001, 48 * pop + 0.001, jobs[i],
-        Math.max(1, 31 * pop), cols[i], Math.sin(t * 3.4 + i * 1.3) * 4);
+        Math.max(1, (english ? 24 : 31) * pop), cols[i], Math.sin(t * 3.4 + i * 1.3) * 4);
     });
 
     /* Muse 举着“免费版”从右边跳进来 */
@@ -285,7 +286,7 @@
         tilt: bsMix(-16, 0, k) + (celebrate ? Math.sin(t * 6) * 2 : 0),
         sq: bsSquash(t, 3.3) + bsSquash(t, 4.4) * 0.5 + bsSquash(t, 5.2) * 0.5,
         l: [-104, -92, 0, "fist"], r: [104, -92, 0, "fist"], bl: -20, br: 20
-      }) + bsCard(mx, signY, 172, 66, "免费版", 46, YEL, Math.sin(t * 5.2) * 3.5);
+      }) + bsCard(mx, signY, 172, 66, english ? "Free" : "免费版", 46, YEL, Math.sin(t * 5.2) * 3.5);
     }
 
     var fx = bsDust(574, GY + 6, t, 3.3, 1.05);

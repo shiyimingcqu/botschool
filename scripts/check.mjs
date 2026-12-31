@@ -1,11 +1,10 @@
 // 在任意目录运行 node <仓库>/scripts/check.mjs。只读本地文件，不执行页面脚本。
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { posix as path } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { checkLang } from './check-lang.mjs';
+import { changedMaterials, downloads, git, hasGit, inventory, newer, requiredDocs, root, versionParts } from './repo.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
-const files = new Set();
-const dirs = new Set();
+const { files, dirs, markdownFiles, docPages } = inventory();
 const anchors = new Map();
 const links = [];
 const scenes = [];
@@ -17,23 +16,52 @@ const error = (file, line, message) => problems.push(`${file}:${line}: ${message
 const lineAt = (text, offset) => text.slice(0, offset).split('\n').length;
 const blank = text => text.replace(/[^\n]/g, ' ');
 
-// 用实际目录项比对大小写。链接只查这份清单，绝不沿链接读取仓库外的文件。
-function walk(dir) {
-  dirs.add(dir);
-  for (const entry of readdirSync(root + dir, { withFileTypes: true })) {
-    if (entry.name === '.git' || entry.name === 'node_modules') continue;
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(file);
-    if (entry.isFile()) files.add(file);
-  }
-}
-
 function read(file) {
   if (!files.has(file)) {
     error(file, 1, '缺少必需文件');
     return '';
   }
   return readFileSync(root + file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+}
+
+function packageVersion() {
+  const text = read('package.json');
+  const line = lineAt(text, Math.max(0, text.indexOf('"version"')));
+  try {
+    const version = JSON.parse(text)?.version;
+    if (versionParts(version)) return { version, line };
+    error('package.json', line, '版本号应写成 1.2.3 这样的三段数字。');
+  } catch {
+    error('package.json', 1, '无法读取版本号，请检查 JSON 格式。');
+  }
+}
+
+function checkDownloads(file, text, version) {
+  const links = downloads(text);
+  if (!links.length && requiredDocs.includes(file)) error(file, 1, '找不到 BotSchool 下载地址。');
+  for (const { ref, line } of links) {
+    if (ref !== `refs/tags/v${version}`) {
+      error(file, line, `下载地址用了 ${ref}，应与 package.json 一致，改成 refs/tags/v${version}。`);
+    }
+  }
+}
+
+function checkMaterials({ version, line }) {
+  const skip = reason => console.log(`跳过教材版本检查：${reason}。`);
+  if (!hasGit) return skip('这份文件没有 Git 记录');
+  // 只看当前提交能追溯到的正式版本，包含 HEAD 上的轻量标签和带说明的标签。
+  const tags = git('tag', '--merged', 'HEAD', '--sort=-version:refname', '--list', 'v[0-9]*');
+  if (tags.status !== 0) return skip('无法取得 Git 标签');
+  const tag = tags.stdout.split(/\r?\n/).find(name => versionParts(name.slice(1)));
+  if (!tag) return skip('没有找到可比较的版本标签，可能只下载了部分历史');
+  if (newer(version, tag.slice(1))) return;
+
+  const changed = changedMaterials(`refs/tags/${tag}`);
+  if (!changed) return error('package.json', line, `无法与 ${tag} 比较教材，请检查 Git 记录。`);
+  if (changed.length) {
+    const hint = tag === `v${version}` ? '请运行 node scripts/release.mjs patch。' : `请把版本号升到 ${tag.slice(1)} 以上。`;
+    error('package.json', line, `与 ${tag} 相比，安装的教材变了，但版本号 ${version} 没有升高。${hint}\n  ${changed.join('\n  ')}`);
+  }
 }
 
 function entities(text) {
@@ -80,7 +108,7 @@ function checkLink({ file, line, url }) {
 
 // GitHub 标题锚点保留中文、数字、下划线和连字符。重名时依次加 -1、-2。
 function headingId(title, used) {
-  const plain = title.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]*>/g, '')
+  const plain = title.replace(/!?\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])/g, '$1').replace(/<[^>]*>/g, '')
     .replace(/(^|\s)_{1,2}(.+?)_{1,2}(?=\s|$)/g, '$1$2');
   const base = entities(plain.trim()).toLowerCase().replace(/[^\p{L}\p{N}\p{M}_ -]/gu, '').replaceAll(' ', '-');
   let id = base;
@@ -98,15 +126,19 @@ function markdown(file, text) {
   const lines = text.split('\n');
   let fence, section, previous = '';
   const body = lines.map((raw, i) => {
-    const line = raw.replace(/^(?: {0,3}> ?)+/, '');
+    const quote = raw.match(/^(?: {0,3}> ?)*/)[0];
+    const depth = quote.split('>').length - 1;
+    const line = raw.slice(quote.length);
     const mark = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    // 引用结束时，里面没写闭合标记的代码块也结束了。
+    if (fence && depth < fence.depth) fence = null;
     if (fence) {
-      if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = null;
+      if (depth === fence.depth && mark && mark[1].startsWith(fence.mark) && !mark[2].trim()) fence = null;
       else blocks.at(-1).lines.push(raw);
       return '';
     }
     if (mark) {
-      fence = mark[1];
+      fence = { mark: mark[1], depth };
       blocks.push({ file, section, line: i + 2, lines: [] });
       previous = '';
       return '';
@@ -125,40 +157,82 @@ function markdown(file, text) {
     return line;
   }).join('\n').replace(/(?<![\\`])(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g, blank);
 
-  // 同时覆盖图片、尖括号包住的路径、成对括号、可选标题和引用式链接定义。
-  const inline = /(?<!\\)\[(?:[^\[\]\\]|\\.|\[[^\]]*\])*\]\(\s*(?:<([^>\n]+)>|((?:\\.|[^\s()\\]|\([^()\s]*\))+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g;
-  const destination = (m, url) => link(file, lineAt(body, m.index), url.replace(/\\([()\\ ])/g, '$1'));
-  for (const m of body.matchAll(inline)) destination(m, m[1] ?? m[2]);
-  const refs = new Set();
-  const label = s => s.trim().replace(/\s+/g, ' ').toLowerCase();
-  for (const m of body.matchAll(/^ {0,3}\[([^\]\n]+)\]:\s*(?:<([^>\n]+)>|(\S+))/gm)) {
-    refs.add(label(m[1]));
-    destination(m, m[2] ?? m[3]);
-  }
-  for (const m of body.matchAll(/(?<!\\)\[([^\[\]\n]+)\]\[([^\[\]\n]*)\]/g)) {
-    const key = m[2] || m[1];
-    if (!refs.has(label(key))) error(file, lineAt(body, m.index), `找不到链接定义：[${key}]`);
-  }
+  markdownLinks(file, body);
   htmlTags(file, body, ids);
 }
 
+// 从 ]( 后面读到配对的右括号。空格后面若是标题，就不把标题算进路径。
+function inlineTarget(text, start) {
+  while (/\s/.test(text[start])) start++;
+  const angle = text[start] === '<';
+  const end = /(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/y;
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '\\') { i++; continue; }
+    if (angle ? ch === '>' : !depth && /[\s)]/.test(ch)) {
+      end.lastIndex = angle ? i + 1 : i;
+      if (end.test(text)) return { url: text.slice(angle ? start + 1 : start, i), start, end: end.lastIndex };
+      if (angle) return;
+    }
+    if (ch === '\n') return;
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+  }
+}
+
+function markdownLinks(file, body) {
+  const destination = (offset, url) => link(file, lineAt(body, offset), url.replace(/\\([()\\ ])/g, '$1'));
+  const refs = new Set();
+  const label = s => s.trim().replace(/\s+/g, ' ').toLowerCase();
+  for (const m of body.matchAll(/^ {0,3}\[((?:\\.|[^\[\]\\])+)\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]+)>|(\S+))/dgm)) {
+    refs.add(label(m[1]));
+    destination((m.indices[2] ?? m.indices[3])[0], m[2] ?? m[3]);
+  }
+
+  // 从内向外配对，像 [![封面](图.jpg)](课.md) 这样的写法需要查两个地址。
+  const opens = [];
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === '\\') { i++; continue; }
+    if (body[i] === '[') opens.push(i);
+    if (body[i] !== ']' || !opens.length) continue;
+    const open = opens.pop();
+    if (body[i + 1] === '(') {
+      const target = inlineTarget(body, i + 2);
+      if (!target) continue;
+      destination(target.start, target.url);
+      i = target.end - 1;
+    } else if (body[i + 1] === '[') {
+      const ref = body.slice(i + 1).match(/^\[((?:\\.|[^\[\]\\])*)\]/);
+      if (!ref) continue;
+      const key = ref[1] || body.slice(open + 1, i);
+      if (!refs.has(label(key))) error(file, lineAt(body, open), `找不到链接定义：[${key}]`);
+      i += ref[0].length;
+    }
+  }
+}
+
 const pagePrompts = [];
-const cssUrl = /url\(\s*(["']?)(.*?)\1\s*\)/gi;
+const cssUrl = /url\(\s*(["']?)(.*?)\1\s*\)/dgi;
 function htmlTags(file, text, ids, idsOnly = false) {
   for (const tag of text.matchAll(/<([a-z][\w:-]*)(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
-    const attr = /\s+([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+    const attr = /\s+([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/dg;
     for (const m of tag[0].matchAll(attr)) {
       const key = m[1].toLowerCase();
       const value = m[2] ?? m[3] ?? m[4] ?? '';
-      const line = lineAt(text, tag.index + m.index + m[0].search(/\S/));
+      const start = tag.index + (m.indices[2] ?? m.indices[3] ?? m.indices[4] ?? m.indices[1])[0];
+      const line = lineAt(text, start);
       if (key === 'id' || (key === 'name' && tag[1].toLowerCase() === 'a')) ids.add(entities(value));
       if (idsOnly) continue;
       if (['src', 'href', 'poster', 'action', 'xlink:href'].includes(key)) link(file, line, value);
       if (key === 'style') {
-        for (const src of value.matchAll(cssUrl)) link(file, line, src[2]);
+        for (const src of value.matchAll(cssUrl)) link(file, lineAt(text, start + src.indices[2][0]), src[2]);
       }
       if (key === 'srcset') {
-        for (const src of value.matchAll(/(?:^|,)\s*(data:\S+|[^\s,]+)(?:\s+[^,]*)?/gi)) link(file, line, src[1]);
+        // data: 地址内部有逗号，末尾的逗号仍然分隔下一张图。
+        for (const src of value.matchAll(/(?:^|,)\s*(data:\S*[^\s,]|[^\s,]+)(?:\s+[^,]*)?/dgi)) {
+          link(file, lineAt(text, start + src.indices[1][0]), src[1]);
+        }
       }
       if (file !== page) continue;
       if (key === 'data-bs-scene') scenes.push({ line, name: entities(value) });
@@ -182,10 +256,10 @@ function html(file, text) {
   // 页面的视频在点击时才设置 movie.src，不能只看 HTML 属性。
   const body = text.replace(/(<(script|style)\b[^>]*>)([\s\S]*?)<\/\2\s*>/gi, (all, open, type, code, offset) => {
     const js = type.toLowerCase() === 'script';
-    const pattern = js ? /\.(?:src|poster|href)\s*=\s*(["'`])([^"'`]+)\1/g : cssUrl;
+    const pattern = js ? /\.(?:src|poster|href)\s*=\s*(["'`])([^"'`]+)\1/dg : cssUrl;
     const clean = js ? withoutComments(code) : code.replace(/\/\*[\s\S]*?\*\//g, blank);
     for (const m of clean.matchAll(pattern)) {
-      link(file, lineAt(text, offset + open.length + m.index), m[2]);
+      link(file, lineAt(text, offset + open.length + m.indices[2][0]), m[2]);
     }
     if (js) checkCopy(file, clean, lineAt(text, offset + open.length));
     return open + blank(all.slice(open.length));
@@ -251,17 +325,25 @@ function checkCopy(file, text, firstLine = 1) {
   for (const m of text.matchAll(/无限额度/g)) error(file, firstLine - 1 + lineAt(text, m.index), '用户文案含“无限额度”');
 }
 
-walk('.');
-const markdownFiles = [...files].filter(file => /\.(?:md|markdown|mdown)$/i.test(file));
+const pkg = packageVersion();
+for (const file of requiredDocs) if (!files.has(file)) error(file, 1, '缺少安装说明。');
+if (pkg) checkMaterials(pkg);
 for (const file of markdownFiles) {
-  const text = read(file).replace(/<!--[\s\S]*?-->/g, blank);
+  const original = read(file);
+  if (pkg) checkDownloads(file, original, pkg.version);
+  const text = original.replace(/<!--[\s\S]*?-->/g, blank);
   markdown(file, text);
   if (file === 'ENROLL.md' && !text.includes(handoff)) {
     error(file, lineAt(text, Math.max(0, text.indexOf('交班'))), `缺少交班说明：${handoff}`);
   }
   checkCopy(file, text);
 }
-html(page, read(page).replace(/<!--[\s\S]*?-->/g, blank));
+// 中英文首页缺失时也要报错。其他网页只核对已有的下载地址。
+for (const file of new Set([page, ...docPages])) {
+  const original = read(file);
+  if (pkg) checkDownloads(file, original, pkg.version);
+  if (file === page) html(file, original.replace(/<!--[\s\S]*?-->/g, blank));
+}
 for (const file of files) {
   if (!/^docs\/.*\.m?js$/i.test(file)) continue;
   const js = withoutComments(read(file));
@@ -271,10 +353,11 @@ for (const file of files) {
 for (const ref of links) checkLink(ref);
 checkPrompts();
 if (scenes.length && !files.has('docs/scenes.js')) error(page, scenes[0].line, '缺少动画注册表 docs/scenes.js');
+problems.push(...checkLang(root));
 if (problems.length) {
   for (const problem of problems) console.error(problem);
   console.error(`检查失败：${problems.length} 处问题。`);
   process.exitCode = 1;
 } else {
-  console.log(`检查通过：${markdownFiles.length} 份 Markdown、${links.length} 处本地链接和资源、入学提示词、${scenes.length} 处动画及用户文案。`);
+  console.log(`检查通过：${markdownFiles.length} 份 Markdown、${links.length} 处本地链接和资源、入学提示词、${scenes.length} 处动画、用户文案和下载地址版本号。`);
 }

@@ -1,24 +1,77 @@
 #!/usr/bin/env node
 import { createHash, randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, renameSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, posix, resolve } from 'node:path';
+import {
+  closeSync, fstatSync, linkSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync,
+  renameSync, rmdirSync, rmSync, unlinkSync, writeFileSync,
+} from 'node:fs';
+import { homedir, hostname } from 'node:os';
+import { basename, dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-
-const help = `用法：botschool <平台> [--dir 文件夹] [--check | --uninstall] [--dry-run]
-平台：claude-code、codex、antigravity（反重力）、opencode、orca。也可用 --platform 指定。
-默认安装或更新 build-team。--dir 指定存放技能的文件夹，可单独使用。
-Orca 必须用 orca --dir 指定已有的 bot 家目录，工具会在里面的 skills 下安装。
---check 检查教材是否齐全且与当前版本一致。--uninstall 只删除未被修改的安装文件。
---dry-run 预览安装或卸载，不改文件。`;
 
 const locations = new Map([
   ['claude-code', '.claude/skills'],
   ['codex', '.agents/skills'],
   ['antigravity', '.gemini/config/skills'],
   ['opencode', '.config/opencode/skills'],
+  ['openclaw', '.openclaw/skills'],
+  ['workbuddy', '.workbuddy/skills'],
+  ['cursor', '.cursor/skills'],
+  ['gemini-cli', '.gemini/skills'],
+  ['copilot-cli', '.copilot/skills'],
 ]);
+
+const aliases = new Map([
+  ['claude', 'claude-code'], ['gemini', 'gemini-cli'], ['copilot', 'copilot-cli'],
+  ['github-copilot', 'copilot-cli'], ['github-copilot-cli', 'copilot-cli'],
+]);
+
+const help = `用法：botschool <平台> [--dir 文件夹] [--check | --uninstall] [--dry-run] [--allow-downgrade]
+平台：${[...locations.keys(), 'orca'].join('、')}。
+反重力用 antigravity，GitHub Copilot CLI 用 copilot-cli。也可用 --platform 指定平台。
+默认安装或更新 build-team。--dir 指定存放技能的文件夹，可单独使用。
+Orca 必须用 orca --dir 指定已有的 bot 家目录，工具会在里面的 skills 下安装。
+--check 只检查教材文件是否齐全且与当前版本一致。--uninstall 只删除未被修改的安装文件。
+--dry-run 预览安装、更新或卸载，不改文件。
+--allow-downgrade 确认用旧版教材替换已装的新版。`;
+
+const verify = new Map([
+  ['openclaw', '运行 openclaw skills info build-team，核对技能的来源和可用状态。'],
+  ['workbuddy', '在 WorkBuddy 的“技能 → 已安装”里查找 build-team，确认开关已打开。'],
+  ['cursor', '在 Cursor 的 Agent 聊天框里输入 /，搜索 build-team。'],
+  ['gemini-cli', '在 Gemini CLI 里输入 /skills reload，再输入 /skills list 查找 build-team。'],
+  ['copilot-cli', '在 GitHub Copilot CLI 里输入 /skills reload，再输入 /skills get build-team 核对路径。'],
+]);
+
+// 这些客户端也读 Codex 使用的个人技能目录。只比较已知的默认位置。
+const sharedReaders = new Map([
+  ['gemini-cli', 'Gemini CLI 优先使用 ~/.agents/skills 里的那份。'],
+  ['openclaw', 'OpenClaw 使用默认状态目录时，优先使用 ~/.agents/skills 里的那份。'],
+  ['cursor', 'Cursor 会读这两个目录，哪份优先，官方没写明。'],
+  ['copilot-cli', 'GitHub Copilot CLI 会读这两个目录，哪份优先，官方没写明。'],
+]);
+
+function warnDuplicates(platform, root) {
+  if (platform !== 'codex' && !sharedReaders.has(platform)) return;
+  const home = homedir();
+  const folder = name => `${locations.get(name)}/build-team`;
+  if (relative(root, join(home, folder(platform)))) return;
+  for (const [reader, priority] of sharedReaders) {
+    if (platform !== 'codex' && platform !== reader) continue;
+    const other = platform === 'codex' ? reader : 'codex';
+    const dir = folder(other);
+    const path = join(home, dir, 'SKILL.md');
+    try {
+      checkDirs(home, dir);
+      if (!stat(path)?.isFile()) continue;
+    } catch {
+      console.log(`提醒：无法查看这个位置是否还有同名技能：${path}`);
+      continue;
+    }
+    console.log(`提醒：另一份 build-team 在 ${path}。${priority}`);
+    console.log(`本次只处理当前目录。如果另一份也是本工具装的，用新版运行 node scripts/install.mjs ${other} 更新它；用 npx 时把最后的平台名换成 ${other}。`);
+  }
+}
 
 function options() {
   const { values, positionals, tokens } = parseArgs({
@@ -26,6 +79,7 @@ function options() {
     options: {
       platform: { type: 'string' }, dir: { type: 'string' },
       check: { type: 'boolean' }, uninstall: { type: 'boolean' },
+      'allow-downgrade': { type: 'boolean' },
       'dry-run': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   });
@@ -36,7 +90,7 @@ function options() {
   }
   if (values.check && (values.uninstall || values['dry-run'])) throw new Error('--check 请单独使用。');
   const name = (values.platform ?? positionals[0])?.toLowerCase();
-  const platform = name === 'claude' ? 'claude-code' : name;
+  const platform = aliases.get(name) ?? name;
   const dir = values.dir;
   if (dir !== undefined && !dir.trim()) throw new Error('--dir 不能为空。');
   if (platform === 'orca' && !dir) throw new Error('Orca 请用 --dir 指定目标 bot 的家目录。');
@@ -44,10 +98,21 @@ function options() {
     throw new Error(`请选择支持的平台，或只用 --dir 自行指定技能文件夹。\n${help}`);
   }
   const base = dir ? resolve(dir.replace(/^~(?=[/\\]|$)/, () => homedir())) : homedir();
+  if (dir && dirname(base) === base) throw new Error('--dir 不能用盘根或文件系统的根目录，请选一个子文件夹。');
   const sub = platform === 'orca' ? 'skills' : dir ? '' : locations.get(platform);
   if (platform === 'orca' && !stat(base)?.isDirectory()) throw new Error(`请指定已有的 bot 家目录：${base}`);
   checkDirs(base, sub);
-  return { root: join(base, sub, 'build-team'), check: values.check, remove: values.uninstall, dry: values['dry-run'] };
+  if (dir) {
+    let parent = base;
+    while (!stat(parent) && dirname(parent) !== parent) parent = dirname(parent);
+    const actual = join(realpathSync.native(parent), relative(parent, base));
+    if (relative(base, actual)) console.log(`提醒：上层目录经过链接，真实位置：${actual}`);
+  }
+  return {
+    platform, root: join(base, sub, 'build-team'), hint: verify.get(platform),
+    allowDowngrade: values['allow-downgrade'],
+    check: values.check, remove: values.uninstall, dry: values['dry-run'],
+  };
 }
 
 // 只有当前版本列出的教材可以新增或覆盖；旧清单额外记录的文件只能核对和清理。
@@ -60,12 +125,15 @@ const files = [
   ...roles.map(role => `role-skills/${role}/SKILL.md`), catalog, guard,
   'SKILL.md', // 配套资料齐备之后再写入口
 ];
+// 仓库检查也用这份清单，新增教材时只需在这里登记一次。
+const sourceOf = file => file === catalog || file === guard ? file : `build-team/${file}`;
+export const materialSources = files.map(sourceOf);
 const marker = '.botschool-install.json';
 const hash = data => createHash('sha256').update(data).digest('hex');
 const stat = path => lstatSync(path, { throwIfNoEntry: false });
 
 function material(file) {
-  const source = file === catalog || file === guard ? file : `build-team/${file}`;
+  const source = sourceOf(file);
   checkDirs(repo, posix.dirname(source));
   const path = join(repo, source);
   if (!stat(path)?.isFile()) throw new Error(`教材源文件缺失或类型不对：${source}`);
@@ -91,8 +159,14 @@ function checkDirs(base, sub) {
   }
 }
 
-function manifest(files) {
-  const data = { owner: 'shiyimingcqu/botschool/build-team', version: 1, files };
+function validVersion(value) {
+  return typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(value) &&
+    value.split('.').every(n => Number.isSafeInteger(Number(n)));
+}
+
+function manifest(files, materialVersion) {
+  // undefined 不写入 JSON，旧版清单仍能按原文校验。
+  const data = { owner: 'shiyimingcqu/botschool/build-team', version: 1, files, materialVersion };
   return JSON.stringify({ ...data, checksum: hash(JSON.stringify(data)) }, null, 2) + '\n';
 }
 
@@ -108,13 +182,18 @@ function load(root) {
   const path = join(root, marker);
   if (stat(path)?.isFile()) {
     const raw = readFileSync(path, 'utf8');
-    let saved;
-    try { saved = JSON.parse(raw)?.files; } catch { /* 不接管损坏的安装目录 */ }
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch { /* 不接管损坏的安装目录 */ }
+    const { files: saved, materialVersion } = parsed ?? {};
     if (saved && typeof saved === 'object' && !Array.isArray(saved) && saved['SKILL.md'] &&
         Object.values(saved).every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)) &&
-        manifest(saved) === raw) {
+        (materialVersion === undefined || validVersion(materialVersion)) && manifest(saved, materialVersion) === raw) {
       if (!Object.keys(saved).every(safeFile)) throw new Error('安装清单包含不安全的路径，已停止。');
-      return saved;
+      const paths = new Set([...files, ...Object.keys(saved)]);
+      if (new Set([...paths].map(file => file.toUpperCase())).size !== paths.size) {
+        throw new Error('安装清单里有路径只差大小写，已停止。');
+      }
+      return { saved, materialVersion, raw };
     }
   }
   throw new Error(`已有同名目录，找不到有效的 BotSchool 安装清单。请先核对或移走该目录，未改动：${root}`);
@@ -127,9 +206,24 @@ function fingerprint(path) {
   return info.isFile() ? hash(readFileSync(path)) : '非普通文件';
 }
 
-// 先检查全部目标再动手；用户改过的文件一直保留原安装摘要，不能把改动认领为新版。
-function plan({ root, check, remove }, saved) {
+// 清单记录工具装的内容；expected 另记这次应当保留的个人修改，用于结束前逐项复查。
+function plan({ root, check, remove, allowDowngrade }, installed) {
+  const { saved = {}, materialVersion, raw } = installed ?? {};
+  let version;
+  if (!remove) {
+    version = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).version;
+    if (!validVersion(version)) throw new Error('教材版本号无效，请检查 package.json。');
+    if (materialVersion && !allowDowngrade) {
+      const current = version.split('.').map(Number);
+      const previous = materialVersion.split('.').map(Number);
+      const i = previous.findIndex((n, i) => n !== current[i]);
+      if (i >= 0 && previous[i] > current[i]) {
+        throw new Error(`已装的是 ${materialVersion}，这份教材是 ${version}。确认降级请在安装命令后加 --allow-downgrade。`);
+      }
+    }
+  }
   const next = { ...saved };
+  const expected = new Map();
   const changes = [];
   const issues = [];
   for (const file of new Set([...files, ...Object.keys(saved)])) {
@@ -137,53 +231,135 @@ function plan({ root, check, remove }, saved) {
     const obsolete = !files.includes(file);
     checkDirs(root, posix.dirname(file));
     const path = join(root, file);
-    const before = fingerprint(path);
+    const before = installed ? fingerprint(path) : undefined;
+    expected.set(file, before);
+    const text = remove || obsolete ? undefined : material(file);
+    const digest = text === undefined ? undefined : hash(text);
+    // 上次在文件写完后、清单写完前中断。只补记和当前教材逐字一致的文件。
+    if (before && before === digest) {
+      if (check && saved[file] !== digest) issues.push(`安装清单需要更新：${file}`);
+      next[file] = digest;
+      continue;
+    }
     if (before && before !== saved[file]) {
       const reason = obsolete ? '已修改的旧版文件' : saved[file] ? '已修改' : '非本工具安装';
-      issues.push(`${reason}：${file}`);
+      const hint = check && saved[file] ? '（如果是你自己改的，可以忽略这一项）' : '';
+      issues.push(`${reason}：${file}${hint}`);
       continue;
     }
     if (remove || obsolete) {
       delete next[file];
+      expected.set(file, undefined);
       if (before && check) issues.push(`多出的旧版文件：${file}`);
       else if (before) changes.push({ file, before });
       continue;
     }
-    const text = material(file);
-    const digest = hash(text);
-    if (digest === before) continue;
     if (check) issues.push(`${before ? '需要更新' : '缺少文件'}：${file}`);
     else {
       changes.push({ file, before, text });
       next[file] = digest;
+      expected.set(file, digest);
     }
   }
-  if (!check && (remove || manifest(next) !== manifest(saved))) {
-    changes.push({
-      file: marker, before: saved['SKILL.md'] ? hash(manifest(saved)) : undefined,
-      text: remove ? undefined : manifest(next),
-    });
+  const updated = remove ? undefined : manifest(next, version);
+  expected.set(marker, updated && hash(updated));
+  if (!check && updated !== raw) {
+    changes.push({ file: marker, before: raw && hash(raw), text: updated });
   }
   const retired = Object.keys(saved).filter(file => !Object.hasOwn(next, file));
-  return { changes, issues, retired };
+  return { changes, issues, retired, expected };
 }
 
-function apply(root, { file, before, text }) {
-  checkDirs(root, posix.dirname(file));
-  const path = join(root, file);
-  if (!before) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, text, { flag: 'wx' });
-    return;
+function verifyFiles(root, expected) {
+  for (const [file, digest] of expected) {
+    checkDirs(root, posix.dirname(file));
+    if (fingerprint(join(root, file)) !== digest) throw new Error(`操作期间文件发生变化，请核对：${file}`);
   }
-  if (fingerprint(path) !== before) throw new Error(`操作期间文件发生变化，已停止：${path}`);
-  if (text === undefined) return unlinkSync(path);
-  // 同目录写完再替换，避免写到一半损坏旧文件或改到硬链接的另一端。
-  const temp = `${path}.${randomUUID()}.tmp`;
-  writeFileSync(temp, text, { flag: 'wx' });
-  try { renameSync(temp, path); } catch (error) {
-    unlinkSync(temp);
+}
+
+// link 和 wx 都拒绝覆盖。复制时保留独占创建的文件句柄，这样写入中断后
+// 可以辨认自己的残片，不能仅凭目标路径存在就删除它。
+function place(source, path) {
+  try { return linkSync(source, path); } catch (error) {
+    if (!['ENOTSUP', 'EOPNOTSUPP', 'EPERM', 'EXDEV', 'ENOSYS'].includes(error.code)) throw error;
+  }
+  const info = stat(source);
+  if (!info?.isFile()) throw new Error(`无法复制非普通文件：${source}`);
+  const bytes = readFileSync(source);
+  const fd = openSync(path, 'wx', info.mode & 0o777);
+  try {
+    writeFileSync(fd, bytes);
+  } catch (error) {
+    const own = fstatSync(fd, { bigint: true });
+    const current = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+    if (current?.isFile() && current.dev === own.dev && current.ino === own.ino && current.size < bytes.length) {
+      const part = readFileSync(path);
+      if (part.length < bytes.length && part.equals(bytes.subarray(0, part.length))) {
+        // 复用卸载时的移走、复查和删除，避免核对完直接删掉刚保存的内容。
+        apply(dirname(path), { file: basename(path), before: hash(part), partial: own });
+      }
+    }
     throw error;
+  } finally { closeSync(fd); }
+  // 写完后才发现的差异也可能是用户刚保存的，不能再按半截文件清理。
+  const digest = hash(bytes);
+  if (fingerprint(path) !== digest || fingerprint(source) !== digest) {
+    throw new Error(`复制期间文件发生变化，请核对：${path}`);
+  }
+}
+
+function apply(root, { file, before, text, partial }) {
+  const dir = posix.dirname(file);
+  checkDirs(root, dir);
+  const path = join(root, file);
+  if (!before) mkdirSync(dirname(path), { recursive: true });
+  // 用同一目录下独占的临时文件夹保存原件。rename 只用来移入空位置；
+  // 放回和发布都通过 place，原路径被重新创建时不会覆盖。
+  // Windows 的 mkdtemp 对长路径有限制，改用排他创建的随机目录。
+  const work = join(dirname(path), `.botschool-${randomUUID()}`);
+  mkdirSync(work);
+  const held = join(work, basename(path));
+  const temp = join(work, '.new.tmp');
+  const changed = () => new Error(`操作期间文件发生变化，已停止：${path}`);
+  let moved = false;
+  try {
+    if (text !== undefined) writeFileSync(temp, text, { flag: 'wx' });
+    checkDirs(root, dir);
+    if (fingerprint(path) !== before) throw changed();
+    if (before) {
+      renameSync(path, held);
+      moved = true;
+      checkDirs(root, dir);
+      if (partial) {
+        const actual = lstatSync(held, { bigint: true });
+        if (actual.dev !== partial.dev || actual.ino !== partial.ino) throw changed();
+      }
+      if (fingerprint(held) !== before) throw changed();
+    }
+    if (text !== undefined) place(temp, path);
+    else if (stat(path)) throw changed();
+    if (moved) {
+      if (fingerprint(held) !== before) throw changed();
+      unlinkSync(held);
+      moved = false;
+    }
+  } catch (error) {
+    if (moved) {
+      try {
+        checkDirs(root, dir);
+        place(held, path);
+        unlinkSync(held);
+        moved = false;
+      } catch {
+        const reason = error.code === 'EEXIST' ? '操作期间文件发生变化。' : '';
+        throw new Error(`${reason}无法安全放回 ${path}，没有覆盖现有文件。请核对保留的原件：${held}`);
+      }
+    }
+    if (error.code === 'EEXIST') throw changed();
+    throw error;
+  } finally {
+    if (stat(temp)) unlinkSync(temp);
+    if (!moved) rmdirSync(work);
   }
 }
 
@@ -200,37 +376,119 @@ function prune(root, retired, remove) {
   }
 }
 
-function main() {
-  const opts = options();
-  if (opts.help) return console.log(help);
-  const { root, check, remove, dry } = opts;
-  console.log(`技能目录：${root}`);
+// 只认本机留下的独占标记。只有进程明确不存在，且我们成功移除了它的空标记，
+// 才能释放旧占位；两个重试者不能同时移除同一个带随机编号的标记。
+function acquire(root) {
+  const lock = join(dirname(root), '.build-team.botschool.lock');
+  const host = hash(hostname()).slice(0, 16);
+  const busy = () => new Error(`另一个安装正在进行，稍后再试。若上次被强行结束，请先确认没有安装或卸载在运行，再手动移走这个占位文件夹：${lock}`);
+  try {
+    mkdirSync(lock);
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    try {
+      if (!stat(lock)?.isDirectory()) throw busy();
+      const entries = readdirSync(lock);
+      const match = entries[0]?.match(/^([a-f0-9]{16})-(\d+)-([a-f0-9-]{36})$/);
+      if (entries.length !== 1 || !match || match[1] !== host) throw busy();
+      const pid = Number(match[2]);
+      if (!Number.isInteger(pid) || pid <= 0 || pid > 0x7fffffff) throw busy();
+      try {
+        process.kill(pid, 0); // 只询问进程是否存在，不发送信号
+        throw busy();
+      } catch (err) {
+        if (err.code !== 'ESRCH') throw busy();
+      }
+      const old = join(lock, entries[0]);
+      if (!stat(old)?.isDirectory()) throw busy();
+      rmdirSync(old);
+      rmdirSync(lock);
+      mkdirSync(lock);
+      const leftover = `${root}.${match[3]}.tmp`;
+      if (stat(leftover)) console.log(`上次安装中断，临时文件夹已保留，请自行核对：${leftover}`);
+    } catch { throw busy(); }
+  }
+  const id = randomUUID();
+  const owner = join(lock, `${host}-${process.pid}-${id}`);
+  try { mkdirSync(owner); } catch (error) {
+    rmdirSync(lock);
+    throw error;
+  }
+  return {
+    stage: `${root}.${id}.tmp`,
+    release() { rmdirSync(owner); rmdirSync(lock); },
+  };
+}
+
+function firstInstall(root, stage, changes, expected) {
+  mkdirSync(stage);
+  let published = false;
+  try {
+    for (const { file, text } of changes) {
+      const path = join(stage, file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text, { flag: 'wx' });
+    }
+    verifyFiles(stage, expected);
+    if (stat(root)) throw new Error(`安装期间出现同名目录，未覆盖：${root}`);
+    if (process.platform === 'win32') {
+      // Windows 不允许用目录替换已有目录。
+      renameSync(stage, root);
+      published = true;
+      return;
+    }
+    // POSIX rename 会替换空目录。Node 没有目录的排他改名接口，先独占建目录，
+    // 再挂入备好的清单和文件，入口最后出现。中途失败可据清单补齐缺件。
+    mkdirSync(root);
+    try { place(join(stage, marker), join(root, marker)); } catch (error) {
+      try { rmdirSync(root); } catch { /* 只移除空目录 */ }
+      throw error;
+    }
+    for (const file of files) {
+      checkDirs(root, posix.dirname(file));
+      mkdirSync(dirname(join(root, file)), { recursive: true });
+      place(join(stage, file), join(root, file));
+    }
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error(`安装期间文件发生变化，未覆盖：${error.dest ?? error.path ?? root}`);
+    throw error;
+  } finally {
+    if (!published) rmSync(stage, { recursive: true, force: true });
+  }
+}
+
+function run(opts, stage) {
+  const { root, hint, check, remove, dry } = opts;
   const current = stat(root);
   if (current && !current.isDirectory()) throw new Error('目标不是普通文件夹，已停止。');
   if (!current && (check || remove)) {
     if (check) throw new Error('尚未安装 build-team。');
     return console.log('尚未安装，无需卸载。');
   }
-  const saved = current ? load(root) : {};
-  const { changes, issues, retired } = plan(opts, saved);
+  const installed = current ? load(root) : undefined;
+  if (!remove) warnDuplicates(opts.platform, root);
+  const { changes, issues, retired, expected } = plan(opts, installed);
   for (const issue of issues) console.log(check ? issue : `保留${issue}`);
   if (check) {
     if (issues.length) throw new Error(`检查未通过：${issues.length} 处差异。`);
-    return console.log(`检查通过：${files.length} 份教材与当前版本一致。`);
+    console.log(`检查通过：${files.length} 份教材与当前版本一致。`);
+    if (hint) console.log(hint);
+    return;
   }
   if (dry) {
     for (const { file, text } of changes) console.log(`${text === undefined ? '将删除' : '将写入'}：${join(root, file)}`);
     return console.log(`预览结束：${changes.length} 个文件，未做改动。`);
   }
   if (!current) {
-    mkdirSync(dirname(root), { recursive: true });
-    mkdirSync(root); // 不接管检查后才出现的同名目录
+    firstInstall(root, stage, changes, expected);
+  } else {
+    for (const change of changes) {
+      apply(root, change);
+      if (!remove && change.text === undefined) console.log(`已清理旧版文件：${change.file}`);
+    }
+    prune(root, retired, remove);
   }
-  for (const change of changes) {
-    apply(root, change);
-    if (!remove && change.text === undefined) console.log(`已清理旧版文件：${change.file}`);
-  }
-  prune(root, retired, remove);
+  verifyFiles(root, expected);
   if (remove) {
     console.log('已卸载未修改的文件。');
     if (stat(join(root, 'SKILL.md'))) console.log('保留的 SKILL.md 仍可能被平台加载。');
@@ -238,11 +496,31 @@ function main() {
   } else {
     if (issues.length) return console.log('已保留上面列出的文件，请核对后再用 --check 检查。');
     console.log(changes.length ? '已安装或更新 build-team。' : '教材已是当前版本，无需写入。');
-    console.log('下一步：把 BotSchool README 里的入学提示词发给你的领导 AI，告诉它 build-team 已装好。');
+    if (hint) console.log(hint);
+    console.log('下一步：确认平台能找到 build-team 后，把 BotSchool README 里的入学提示词发给你的领导 AI，告诉它 build-team 已装好。');
   }
 }
 
-try { main(); } catch (error) {
-  console.error(`BotSchool：${error.message}`);
-  process.exitCode = 1;
+function main() {
+  const opts = options();
+  if (opts.help) return console.log(help);
+  console.log(`技能目录：${opts.root}`);
+  if (opts.check || opts.dry) return run(opts);
+  const parent = dirname(opts.root);
+  if (opts.remove && !stat(parent)) return console.log('尚未安装，无需卸载。');
+  mkdirSync(parent, { recursive: true });
+  const lock = acquire(opts.root);
+  try { run(opts, lock.stage); } finally { lock.release(); }
+}
+
+// 被检查脚本导入时不启动安装。npx 的入口可能是指向本文件的链接。
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try { main(); } catch (error) {
+    if (['ERR_ACCESS_DENIED', 'EACCES', 'EPERM', 'EBUSY'].includes(error.code)) {
+      console.error(`BotSchool：操作失败，请先检查你有没有访问权限，再看文件或文件夹是否被其他程序占用。位置：${error.dest ?? error.path ?? error.resource ?? '当前目录'}`);
+    } else {
+      console.error(`BotSchool：${error.message}`);
+    }
+    process.exitCode = 1;
+  }
 }

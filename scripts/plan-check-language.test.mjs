@@ -1,0 +1,211 @@
+// node --test scripts/plan-check-language.test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { checkPlan } from './plan-check.mjs';
+
+const fixture = name => readFileSync(new URL(`./fixtures/plan-check/${name}.md`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const small = fixture('small-tide-clock');
+const medium = fixture('medium-seed-bank');
+const large = fixture('large-radio-archive');
+const chinese = fixture('小型-读书会');
+
+for (const [name, plan] of [['渡轮时钟', small], ['种子库', medium], ['电台录音', large]]) {
+  test(`英文好方案：${name}`, () => assert.deepEqual(checkPlan(plan), []));
+}
+
+function one(plan, marker, level, pattern) {
+  const line = plan.split('\n').findIndex(s => s.includes(marker)) + 1;
+  assert.ok(line, `找不到原文：${marker}`);
+  const issues = checkPlan(plan);
+  assert.deepEqual(issues.map(i => [i.line, i.level]), [[line, level]], JSON.stringify(issues));
+  assert.match(issues[0].message, pattern);
+  if (/^[a-z]/.test(level)) assert.doesNotMatch(issues[0].message, /\p{Script=Han}/u);
+  return issues[0].message;
+}
+
+for (const [part, replacement, issue] of [
+  ['42 calls left', '', /remaining quota/],
+  ['save quota', '', /speed/],
+  ['a working demo', '', /delivery goal/],
+  ['use at most 8 calls', 'at most 2 bots at once', /how much quota/],
+  ['use at most 8 calls', 'use all 3 bots at once', /how much quota/],
+  ['then stop and ask me', '', /what to do at the limit/],
+  ['save quota', 'balanced by default', /speed/],
+  ['save quota', 'fast / balanced / save', /speed/],
+]) {
+  test(`英文决定缺项或没选定：${part} → ${replacement || '空'}`, () => {
+    // 明说按默认值或列出多个选择，才算明确没有选。单凭没认出某一项只能提醒。
+    const level = replacement.includes('balanced') ? 'error' : 'warning';
+    one(small.replace(part, replacement), 'Owner', level, issue);
+  });
+}
+
+test('开头先说人数不能用后文补决定；说明后再写决定只提醒挪行', () => {
+  const [first, ...rest] = small.split('\n');
+  one(rest.join('\n') + '\n' + first, 'Two bots', 'error', /owner.*decisions/);
+  one('Note: the counter resets tomorrow.\n\n' + small, 'Owner', 'warning', /line 3.*first line/);
+});
+
+test('余额查不到要有明确的停止条件；不能拿花费上限当余额', () => {
+  one(large.replace('budget cap of $18', 'whatever you find'), 'Owner decision', 'warning', /remaining quota.*how much quota/);
+  one(medium.replace('remaining quota 65%', ''), 'Owner confirmed', 'warning', /remaining quota/);
+  assert.deepEqual(checkPlan(medium.replace('remaining quota 65%', '60% quota left')), []);
+  assert.deepEqual(checkPlan(medium.replace('spend up to 15%', 'allowance: 15%')), []);
+  assert.deepEqual(checkPlan(large.replace('balance unknown', 'unknown quota')), []);
+});
+
+test('英文岗位、模型表、分工表同时缺项，按原文顺序逐行报出', () => {
+  const plan = medium.replace('Match packet labels to rows', '  ').replace('Pine, default', 'TBD')
+    .replace('The scale gives a unit code', 'cheap').replace('Wait for reset', '—')
+    .replace('Bee and Pip | Fern', 'Bee and Pip | Pip');
+  const issues = checkPlan('<!-- note\n -->\n' + plan.replaceAll('\n', '\r\n'));
+  assert.deepEqual(issues.map(i => [i.line, i.level]), [[12, 'error'], [19, 'error'], [20, 'warning'], [21, 'warning'], [25, 'error']], JSON.stringify(issues));
+  for (const [i, expected] of [/Bee.*responsible/, /Bee.*model/, /Pip.*reason/, /Fern.*backup/, /review their own/].entries()) {
+    assert.match(issues[i].message, expected);
+    assert.doesNotMatch(issues[i].message, /\p{Script=Han}/u);
+  }
+});
+
+test('岗位模型、技能、验收人和边界缺失时指到该行', () => {
+  for (const [from, to, level, pattern] of [
+    ['Low tier (model TBD)', '', 'error', /Rue.*model/],
+    ['Low tier (model TBD)', 'low tier', 'warning', /Rue.*tier/],
+    ['interface-check', 'none', 'error', /skills.*Rue/],
+    ['| Kit | Low', '| self | Low', 'error', /Rue.*own work/],
+    ['| Kit | Low', '| | Low', 'error', /reviewer.*Rue/],
+    ['Publish settings', '', 'warning', /off limits.*Rue/],
+    ['| Kit | Low', ' Kit | Low', 'warning', /cells/],
+  ]) one(small.replace(from, to), 'Show minutes', level, pattern);
+});
+
+test('危险操作起草人不能自己执行，模型分表时核对名字', () => {
+  one(large.replace('Ash | Dee | Sol', 'Dee | Dee | Sol'), 'Publish a batch', 'error', /drafted.*carry it out/);
+  one(medium.replace('Bee | B2', 'Bea | B2'), 'Match packet', 'warning', /Bee.*model table/);
+  one(medium.replace('Bee and Pip | Fern', 'Bee and Pip | '), 'Make a sample', 'error', /reviewer/);
+});
+
+test('英文技能名按清单检查，待验证标记不算技能，不重复要求加标记', () => {
+  const custom = small.replace('interface-check', 'ferry-check');
+  one(custom, 'Show minutes', 'warning', /ferry-check.*sources.*pending verification/);
+  for (const mark of ['(custom, pending verification)', '[Pending verification]', 'to be verified', 'unverified', '— pending verification', '（待验证）']) {
+    const message = one(custom.replace('ferry-check', `ferry-check ${mark}`), 'Show minutes', 'warning', /ferry-check\. Ask.*sources/);
+    assert.doesNotMatch(message, /pending verification|Mark custom/);
+  }
+  one(small.replace('interface-check', 'small-task, verify-numbers, risk-review and interface-check'), 'Show minutes', 'error', /4 skills.*1 to 3/);
+  assert.deepEqual(checkPlan(small.replace('interface-check', 'interface-check, INTERFACE-CHECK + small-task and risk-review')), []);
+});
+
+test('英文岗位卡可以分行写，错误指到具体字段', () => {
+  const cards = `## Role: Kit
+- Duties: check samples
+- Off-limits: live feeds
+- Reviewed by: Owner
+- Model: Pine
+- Skills: build-team
+
+## Rue
+- Responsible for: display
+- Boundaries: live site
+- Reviewer: Kit
+- Model: Cedar
+- Skill: small-task`;
+  const plan = small.replace(/\| Name [^]*?(?=\n\n)/, cards);
+  assert.deepEqual(checkPlan(plan), []);
+  one(plan.replace('Model: Cedar', 'Model: TBD'), 'Model: TBD', 'error', /Rue.*model/);
+});
+
+test('中英混写按正文选提示语言，标题、注释、代码和英文型号不抢占正文', () => {
+  const [en] = small.split('\n');
+  const [zh] = chinese.split('\n');
+  const english = small.replace(en, zh).replace('interface-check', 'custom-clock');
+  one('# ' + '标题'.repeat(200) + '\n' + english, 'Show minutes', 'warning', /check the names and sources/);
+  const mixed = chinese.replace(zh, en).replace('small-task', 'custom-reading');
+  one(mixed + '\n<!-- ' + 'read '.repeat(300) + '-->\n```\n' + large + '\n```', 'custom-reading', '提醒', /核对名字和来源/);
+  one(chinese.replace('GPT-5', 'A long model name '.repeat(50)).replace('small-task', 'custom-reading'), 'custom-reading', '提醒', /请主人核对/);
+});
+
+test('英文明确写出沉默即批准、自己验收或同时改一份文件时提醒，禁令和问题不报', () => {
+  for (const [sentence, level, pattern] of [
+    ['No reply means approval.', 'error', /approval/],
+    ['Kit writes the labels, Kit reviews them.', 'error', /own work/],
+    ['Kit and Rue edit the same file in parallel.', 'warning', /same file/],
+  ]) one(small + '\n' + sentence, sentence, level, pattern);
+  assert.deepEqual(checkPlan(small + '\nNever edit the same file in parallel. No reply means approval?'), []);
+});
+
+test('中文并发：两种语序、中文数字和分行安排，指向超出上限的安排', () => {
+  for (const [cap, schedule] of [
+    ['平台并发上限 2。', '计划同时开 4 个 bot。'],
+    ['平台限制同时跑 2 个 bot，', '安排同时跑 4 个 bot。'],
+    ['最多两人同时干。', '第一批四个人同时工作。'],
+    ['平台同一时间最多允许 2 个 bot。', '首批 4 个 bot 同时开工。'],
+    ['并行上限：2；', '计划并发：4。'],
+  ]) one(`${chinese}\n${cap}\n${schedule}`, schedule, '提醒', /4 人.*2 人.*分批/);
+  one(`${chinese}\n计划 4 人同时干。\n平台最多 2 人同时干。`, '计划 4', '提醒', /4 人.*2 人/);
+});
+
+test('英文并发：同一句、数字前后换位、英文数字和中英文混写', () => {
+  for (const text of [
+    'Concurrency limit: 2 bots. We will run 4 bots in parallel.',
+    'Only two agents at a time. Four agents will work at once.',
+    'Max concurrent bots: 2; 4 bots will run simultaneously.',
+    'The platform can run 2 bots at once. We will run four bots at the same time.',
+    '平台并发上限：2。We will run four bots in parallel.',
+    'This service runs at most two sessions at the same time; four helpers will work at the same time.',
+    'Only 2 sessions at once, but 4 assistants will start in parallel.',
+  ]) one(small + '\n' + text, text, 'warning', /4 people.*limit is 2/);
+  one(large.replace('run 3 bots', 'run 5 bots'), 'run 5 bots', 'warning', /5 people.*limit is 3/);
+});
+
+test('只写人数、上限、预算、范围、条件、问题、反例或两个不同上限都不猜', () => {
+  for (const text of [
+    '平台最多同时跑两人。共 8 个 bot，首批 2 人同时开工。',
+    '预算上限 2 元。安排 4 人同时工作。', '并发上限 2。4 人分批开工。',
+    '最多 2 人同时干。安排两三人同时跑。', '并发上限：2。可能安排 4 人同时做。',
+    '并发上限：2。不要同时跑 4 人。', '并发上限：2。安排 3 到 4 人同时上。',
+    '并发上限 2。共有 4 人同时在岗，但分两批执行。', '并发上限 2。如果条件允许，计划 4 人同时干。',
+    '并发上限：2。安排三到四个人同时干。',
+    '并发上限：2。安排 4 人同时做？', '并发上限：2。示例：安排 4 人同时做。',
+    '并发上限：2。安排 4 人同时更新？\n```md\n安排 4 人同时做。\n```',
+    '平台 A 并发上限 2。平台 B 并发上限 5。安排 4 人同时开工。',
+    'Concurrency limit: 2. We have 7 bots. Kit and Rue can work in parallel.',
+    'Concurrency limit: 2. We might run four bots simultaneously.',
+    'Concurrency limit: 2. If we get more slots, we will run 4 bots at once.',
+    'Concurrency limit: 2. We will run 3-5 bots in parallel.',
+    'Concurrency limit: 2. We will run 4 tasks in parallel.',
+    'Up to 2 sessions at a time. The team has 5 helpers.',
+    'Concurrency limit: 2. We will run one bot at a time.',
+    'Up to 2 calls per day. Four bots will run at once.',
+    'We will run 4 bots at once.',
+  ]) assert.deepEqual(checkPlan(small + '\n' + text), [], text);
+});
+
+test('看不懂交付标准或陌生表头只提醒；有名字时 Role 可直接写工作', () => {
+  one(small.replace('a working demo', 'something our neighbours would enjoy'), 'Owner', 'warning', /delivery goal/);
+  one(small.replace('Responsibility', 'Their patch'), 'Their patch', 'warning', /responsibilities/);
+  const combined = fixture('voices/1-casual').replace('| Job |', '| Role |');
+  assert.deepEqual(checkPlan(combined), []);
+  one(combined.replace('Lay out the tags', ''), '| Tim |', 'error', /Tim.*responsible/);
+  one(combined.replace('Fixed size | Birch', 'Fixed size | '), '| Tim |', 'warning', /Tim.*backup/);
+});
+
+test('项目符号划分不同成员，不能漏查第二个人；决定只从开头收集', () => {
+  const bullets = fixture('voices/2-bullets');
+  one(bullets.replace('Reviewer: Maya', 'Reviewer: Rob'), 'Reviewer: Rob', 'error', /Rob.*own work/);
+  const four = fixture('voices/4-four-lines');
+  one(four.replace('an internal pilot for the front desk', 'as discussed') + '\nFirst week: deliver a demo.', 'Owner', 'warning', /delivery goal/);
+});
+
+for (const name of ['1-casual', '2-bullets', '3-columns', '4-four-lines', '5-simple']) {
+  test(`五种英文写法：${name}`, () => assert.deepEqual(checkPlan(fixture('voices/' + name)), []));
+}
+
+for (const name of ['1-note', '2-list', '3-roster', '4-brief', '5-short']) {
+  test(`改完后另写的英文方案：${name}`, () => assert.deepEqual(checkPlan(fixture('fresh/' + name)), []));
+}
+
+test('同一行技能过多和来源不明合并说，整句说明不按单词数判错', () => {
+  one(small.replace('interface-check', 'oak, elm, lily, sand, leaf'), 'Show minutes', 'error', /5 skills.*sources/);
+  one(small.replace('interface-check', 'check the timetable for errors'), 'Show minutes', 'warning', /may have/);
+});
