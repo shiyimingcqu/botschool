@@ -1,12 +1,12 @@
 # OpenCode
 
-**还没有实际走通**。2026-12-30 用 OpenCode 2.6.7 只做了登录预检，显示 `No authenticated integrations`。未创建模型会话，未试匿名或免费模型，不计入入学试走。
+**已走到团队方案**（2026-12-31，OpenCode 2.6.7，自带免费模型 `opencode/deepseek-v4.1-flash-free`）。确认平台、说清差别、读完六课、中断后续接都做到了，方案末尾只问是否批准开工。有两处没照教材做：问第一个任务时顺带问了装技能；没拿到剩余额度就给了方案。教材已补上，还没重测。没测开工、装技能和交付，也没测完全不登录能不能用。
 
 **入学与续接**（按 [V2 官方命令文档](https://opencode.ai/docs/cli/commands) 整理，旧版路径和命令可能不同）
 
-1. 在新练习目录运行 `opencode auth list`。若显示 `No authenticated integrations`，提示主人“未登录任何集成”，停在预检。
-2. 主人确认可用后，首轮运行 `opencode run "<入学原话>"`。用 `opencode session list` 找到本次入学的会话编号。
-3. 后续运行 `opencode run --session "<会话编号>" "<本轮回答>"`。首轮和续接均未实测。
+1. 在新练习目录运行 `opencode models`，和主人定用哪个型号。带 `free` 的是自带免费模型，有的会拿对话去改进或训练模型，用前看 [官方逐个说明](https://opencode.ai/docs/zen#free-models)（2026-12-31），拿不准就只给公开内容。请求时若提示要登录，停下找主人。
+2. 主人确认可用后，首轮运行 `opencode run --model <provider/model> "<入学原话>"`。用 `opencode session list` 找到本次入学的会话编号。
+3. 后续运行 `opencode run --session "<会话编号>" --model <provider/model> "<本轮回答>"`。首轮和续接都实测过。有的电脑上命令名是 `opencode2`。PowerShell 里一直等着不动，就写成 `cmd /d /c 'opencode run … < nul'`。
 
 **日常使用**
 
