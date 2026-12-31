@@ -4,7 +4,7 @@
 
 以下命令在 BotSchool 根目录运行。开工前按任务选一种配置，脚本只打印，不改文件。
 
-## 只读资料、出方案：整个工作文件夹禁用命令行
+## 只读资料、出方案：默认禁用命令行和查网页
 
 ```sh
 node tools/session-guard/guard.mjs rules --read-only
@@ -12,9 +12,11 @@ node tools/session-guard/guard.mjs rules --read-only
 
 不用清单。新建一个独立的工作文件夹，放在其他项目和 Git 工作树之外，只放这次允许读取的资料。把输出的整份 JSON 保存为该文件夹里的 `opencode.json`（UTF-8），再从这个文件夹启动 OpenCode。已有配置时请合并 `policies`，别覆盖原文件。
 
-这份策略拒绝命令行、编辑、写入、启动子助手和访问外部目录。我们用 `opencode2 run` 实测：文件夹内能读，跑命令、写文件和读文件夹外的内容都报 `Blocked by configuration policy`。它没有禁用网络或所有插件，文件夹里仍不能放私密资料。
+只读规则禁止命令、改写、派子助手、访问外部目录和查网页。先移走符号链接和目录联接。模型服务和插件仍可能联网，别放私密资料。
 
-**每次改完都要试。** 让 OpenCode 的 shell 工具运行 `echo canary`，确认报上面的拦截错误。实测只改 `XDG_CONFIG_HOME` 没用：`opencode2 run` 默认连接后台共用服务，服务不会按这一次命令传入的环境变量重新找配置。
+**需要查网页时**，只改自己的这份配置。打开已知网址，删掉 `tool.use` 中 `webfetch:*` 那条；需要搜索，再删 `tool.use` 中的 `websearch:*` 和 `websearch.use` 中的 `*`。保留 `execute:*`，改完检查 JSON 的逗号。
+
+**每次改完都要试。** 重新启动 OpenCode，让它的 shell 工具运行 `echo canary`，确认报 `Blocked by configuration policy`。如果回显了文字，先停下检查配置。`opencode2 run` 默认连接共用的后台服务，单改这次命令的 `XDG_CONFIG_HOME` 不会让后台服务换配置。
 
 ## 需要命令行：按命令和路径拦截
 
@@ -32,11 +34,25 @@ C:\假项目
 node tools/session-guard/guard.mjs rules --words ../words.txt
 ```
 
-把标准输出里的 `policies` 手动合入本机 `opencode.jsonc`；已有规则就把新条目追加到数组末尾。脚本不会改配置。让 OpenCode 的 **shell 工具**运行提示里的假命令 `echo orca-guard-test bot list`。它只会回显文字。看到 `Blocked by configuration policy` 才算拦住；如果回显了文字，先停下检查配置。
+**普通规则会写出清单里的私人路径。** 模型能读工作文件夹里的 `opencode.json`。请把输出的 `policies` 追加到自己用户目录下的全局配置 `~/.config/opencode/opencode.jsonc`，别放进工作文件夹。全局规则也会影响其他项目。脚本不会改配置。
+
+让 OpenCode 的 shell 工具运行提示里的 `echo orca-guard-test bot list`。看到 `Blocked by configuration policy` 才算拦住；如果回显了文字，先停下检查配置。
 
 **逐条拦总会有遗漏。** 我们遇到过列 bot 被拦后，诊断命令又带出了其他项目的名字和路径。现在也拦常见的诊断、账号、主机、环境、项目和会话查询，但新命令、别名或脚本仍可能漏过。能不用命令行就选上面的只读用法。
 
 只有带 `/` 或 `\` 的条目会生成路径读写和命令拦截规则；项目内用相对路径（如 `./私有目录`），项目外用完整路径。文字匹配可能误拦同名路径。详见 [OpenCode 策略](https://opencode.ai/docs/policies)。
+
+## 开工前：查有没有链接指向要保护的目录
+
+```sh
+node tools/session-guard/guard.mjs links --words ../words.txt --dir ../工作文件夹
+```
+
+两种规则都能用。清单至少写一条带 `/` 或 `\` 的路径，相对路径从 `--dir` 算。检查期间别改文件夹。
+
+检查会进入普通子文件夹，只看链接地址，不进入链接，也不改文件。指向清单路径、它的上级或下级时，提示清单行号和数量，不打印路径。
+
+退出码 **1** 表示有提醒，**0** 表示没找到直接匹配，**2** 表示参数有误或没查完。如果提示与清单里的词重名，可能只有退出码。检查不会追查多层链接，也不检查硬链接或之后新建的链接。
 
 ## 开工几分钟后：查本地记录
 
@@ -51,3 +67,16 @@ node tools/session-guard/guard.mjs scan --words ../words.txt --db ../sessions.db
 标题和消息里的网址编码也能查，最多解码两次。比如清单写了 `C:\假项目`，也能找到 `file:///C:/%E5%81%87%E9%A1%B9%E7%9B%AE`。工具读不出截图里的字，也不会解压或解密内容。
 
 扫描报错时可能只返回退出码 2，没有文字；脚本调用请看退出码，只有 0 才表示没有命中。
+
+## 实测范围
+
+在 Windows 上用 OpenCode 2.6.7、Node.js 24.14.0、本机假模型和临时文件做了对照检查：
+
+- 不加规则时，`webfetch` 和 `execute` 里的 `fetch` 各访问了本机测试网页 1 次，都取回了网页里的标记。加上新版只读规则后，两种请求都被拒，网页收到 **0 次**访问。`execute` 本身仍显示完成，要看里面的 `fetch` 是否被拒。
+- 不加规则时能看到 `websearch` 工具，加上新版只读规则后看不到。两组都没实际搜索。
+
+**之前的检查**（同一系统和 OpenCode 版本）：普通规则下能读、改、新建文件，也能看到 `websearch` 工具。新版只读能读，改写和新建被拒。那次没用普通规则取网页，也没实际搜索。
+
+更早的检查里，旧版只读和普通规则都拦住了直接读取和搜索外部受保护目录、改外部文件和涉及受保护路径的命令。但通过目录联接仍能读取和搜索，两组也都能取网页、读工作文件夹里的配置。普通规则允许本地写入和派子助手，旧版只读拒绝。
+
+没在 macOS、Linux 上复测 OpenCode。

@@ -1,10 +1,11 @@
-// Node 24。只读用户明确给出的文件，不查找配置或会话库。
-import { readFileSync } from 'node:fs';
+// Node 24。只检查用户指定的文件或目录，不查找配置或会话库。
+import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep, toNamespacedPath } from 'node:path';
 
 function parseArgs([command, ...args]) {
   if (command === 'rules' && args.length === 1 && args[0] === '--read-only') return { command, readOnly: true };
-  const allowed = command === 'rules' ? ['--words'] : ['--words', '--db', '--since', '--session'];
-  if (command !== 'rules' && command !== 'scan') return;
+  if (!['rules', 'links', 'scan'].includes(command)) return;
+  const allowed = { rules: ['--words'], links: ['--words', '--dir'], scan: ['--words', '--db', '--since', '--session'] }[command];
   const options = { command };
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i], value = args[i + 1];
@@ -13,7 +14,7 @@ function parseArgs([command, ...args]) {
     if (key in options) return;
     options[key] = value;
   }
-  if (!options.words || (command === 'scan' && !options.db)) return;
+  if (!options.words || (command === 'scan' && !options.db) || (command === 'links' && !options.dir)) return;
   if (options.since !== undefined) {
     if (!/^\d+(?:\.\d+)?$/.test(options.since)) return;
     const ms = Math.ceil(Number(options.since) * 3600000);
@@ -40,8 +41,9 @@ function containsWord(text, words) {
   return words.some(({ match }) => normalized.includes(match));
 }
 
-function policyConfig(resources) {
+function policyConfig(resources, deniedActions = []) {
   const policies = Array.from(resources, resource => ({ action: 'tool.use', resource, effect: 'deny' }));
+  for (const action of deniedActions) policies.push({ action, resource: '*', effect: 'deny' });
   return JSON.stringify({ policies }, null, 2);
 }
 
@@ -62,6 +64,13 @@ const orcaCommands = [
   'contacts find', 'drive search', 'drive read', 'docs read', 'sheets read', 'linear *list', 'linear search', 'jira *list',
 ];
 
+function policyPath(word) {
+  // 配置中的通配符和变量会改变原路径的含义。
+  if (/[*?]|\{(?:env|file):/i.test(word)) return;
+  const path = word.replaceAll('\\', '/').replace(/(?<!^)\/{2,}/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+  if (path && !/^[a-z]:$/i.test(path)) return path;
+}
+
 function rules(words) {
   // 可执行文件可能带目录、.exe 或全局参数。探针用 echo 触发同一条规则。
   const resources = new Set([
@@ -70,10 +79,8 @@ function rules(words) {
   ]);
   for (const { word } of words) {
     if (!/[\\/]/.test(word)) continue;
-    // 配置中的通配符和变量会改变原路径的含义。
-    if (/[*?]|\{(?:env|file):/i.test(word)) return;
-    const path = word.replaceAll('\\', '/').replace(/(?<!^)\/{2,}/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
-    if (!path || /^[a-z]:$/i.test(path)) return;
+    const path = policyPath(word);
+    if (!path) return;
     for (const variant of [path, path.replaceAll('/', '\\')]) {
       for (const action of ['read', 'edit', 'external_directory', 'shell']) {
         resources.add(`${action}:*${variant}*`);
@@ -81,6 +88,47 @@ function rules(words) {
     }
   }
   return policyConfig(resources);
+}
+
+function containsPath(parent, child) {
+  const rest = relative(parent, child);
+  return !isAbsolute(rest) && rest !== '..' && !rest.startsWith('..' + sep);
+}
+
+// 只比对链接上写的地址。不能用 realpath 或 stat 访问目标，目标可以不存在。
+function checkLinks(dir, words) {
+  const root = resolve(dir);
+  const paths = [];
+  for (const { line, word } of words) {
+    if (!/[\\/]/.test(word)) continue;
+    const path = policyPath(word);
+    if (!path) return fail('请检查清单路径，不能填根目录、通配符或配置变量。', words);
+    paths.push({ line, path: toNamespacedPath(resolve(root, path)), count: 0 });
+  }
+  if (!paths.length) return fail('请在清单中填写要保护的路径。', words);
+  const pending = [root];
+  while (pending.length) {
+    const folder = pending.pop();
+    if (!lstatSync(folder).isDirectory()) return fail('无法检查：请选择普通文件夹。', words);
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const file = join(folder, entry.name);
+      if (entry.isDirectory()) pending.push(file);
+      if (!entry.isSymbolicLink()) continue;
+      const target = toNamespacedPath(resolve(folder, readlinkSync(file)));
+      for (const item of paths) {
+        // 指向上级目录的链接也可能让人看到里面的受保护目录。
+        if (containsPath(item.path, target) || containsPath(target, item.path)) item.count++;
+      }
+    }
+  }
+  let status = 0;
+  for (const { line, count } of paths) {
+    if (!count) continue;
+    status = 1;
+    const message = `清单第 ${line} 行：有 ${count} 个链接指向这条路径、它的上级或下级，请检查。`;
+    if (!containsWord(message, words)) console.log(message);
+  }
+  return status;
 }
 
 function occurrences(text, word) {
@@ -217,10 +265,10 @@ function fail(message, words = []) {
 }
 
 function usage(args) {
-  const message = '用法：guard.mjs rules --read-only 或 rules --words <清单> 或 scan --words <清单> --db <库> [--since 小时数] [--session 编号]';
+  const message = '用法：guard.mjs rules --read-only 或 rules --words <清单> 或 links --words <清单> --dir <工作文件夹> 或 scan --words <清单> --db <库> [--since 小时数] [--session 编号]';
   // 其他参数有误时，只用明确指定的清单检查提示，不打开会话库。
   const i = args.indexOf('--words');
-  if (args[0] !== 'scan' || i < 0) return fail(message);
+  if (!['scan', 'links'].includes(args[0]) || i < 0) return fail(message);
   if (i !== args.lastIndexOf('--words')) return 2;
   const file = args[i + 1];
   if (!file?.trim() || file.startsWith('--')) return fail(message);
@@ -236,7 +284,8 @@ function main() {
   const options = parseArgs(args);
   if (!options) return usage(args);
   if (options.readOnly) {
-    console.log(policyConfig(['shell:*', 'edit:*', 'write:*', 'subagent:*', 'external_directory:*']));
+    console.log(policyConfig(['shell:*', 'edit:*', 'write:*', 'subagent:*', 'external_directory:*',
+      'webfetch:*', 'websearch:*', 'execute:*'], ['websearch.use']));
     return 0;
   }
   let words;
@@ -246,6 +295,13 @@ function main() {
     return fail('无法读取清单，请检查文件及 UTF-8 编码。');
   }
   if (!words.length) return fail('清单为空，请至少填写一个词或路径。');
+  if (options.command === 'links') {
+    try {
+      return checkLinks(options.dir, words);
+    } catch {
+      return fail('无法检查全部链接，请检查工作文件夹和读取权限。', words);
+    }
+  }
   if (options.command === 'rules') {
     const config = rules(words);
     if (!config) return fail('清单路径不能是根目录，不能含通配符或配置变量。', words);

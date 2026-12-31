@@ -1,7 +1,7 @@
 // Node 24：node --test tools/session-guard/guard.test.mjs。只给命令行传现场创建的假文件。
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -73,13 +73,15 @@ function table({ stdout }) {
   return rows;
 }
 
-test('只读配置不需要清单，禁用五类操作，不写文件', t => {
+test('只读配置不用清单，禁止命令、改写、子助手、外部目录和网页工具，不写文件', t => {
   const { dir, run } = fixture(t);
   const { stdout, stderr } = run(0, 'rules', '--read-only');
   assert.equal(stderr, '');
-  const resources = ['shell:*', 'edit:*', 'write:*', 'subagent:*', 'external_directory:*'];
+  const resources = ['shell:*', 'edit:*', 'write:*', 'subagent:*', 'external_directory:*',
+    'webfetch:*', 'websearch:*', 'execute:*'];
   assert.deepEqual(JSON.parse(stdout), {
-    policies: resources.map(resource => ({ action: 'tool.use', resource, effect: 'deny' })),
+    policies: [...resources.map(resource => ({ action: 'tool.use', resource, effect: 'deny' })),
+      { action: 'websearch.use', resource: '*', effect: 'deny' }],
   });
   assert.deepEqual(readdirSync(dir), []);
 });
@@ -93,6 +95,7 @@ test('规则拦截常见查询和两种斜杠的路径，跳过普通词、注�
   const resources = new Set(policies.map(p => p.resource));
   assert.equal(resources.size, policies.length);
   assert.ok(policies.every(p => p.action === 'tool.use' && p.effect === 'deny'));
+  assert.ok(policies.every(p => !/^(webfetch|websearch|execute):|^\*$/.test(p.resource)));
   for (const query of ['orca* bot *list', 'orca* worktree *ps', 'orca* diagnostics', 'orca* session *list',
     'opencode* session *list', 'git* worktree *list']) {
     assert.ok(resources.has(`shell:*${query}*`), query);
@@ -118,6 +121,84 @@ test('根目录、通配符、配置变量不能生成规则，也不打印原�
   }
   writeFileSync(words, '通配符\n./例子*');
   assert.doesNotMatch(run(2, 'rules', '--words', words).stderr, /通配符|例子/);
+});
+
+test('查链接：只报告清单行号，能查到工作目录深处指向受保护目录及其下级的联接', t => {
+  const { dir, run, words } = fixture(t);
+  const work = join(dir, '工作区');
+  const folder = join(work, '一级', '二级');
+  const target = join(dir, '保护区');
+  mkdirSync(folder, { recursive: true });
+  mkdirSync(join(target, '资料'), { recursive: true });
+  const junction = join(folder, '第一个入口');
+  symlinkSync(target, junction, 'junction');
+  symlinkSync(join(target, '资料'), join(work, '第二个入口'), 'junction');
+  const before = readlinkSync(junction);
+  const list = `# 注释\n普通词\n\n${target}\n`;
+  writeFileSync(words, list);
+  const { stdout, stderr } = run(1, 'links', '--dir', work, '--words', words);
+  assert.match(stdout, /第 4 行.*2 个链接/);
+  assert.doesNotMatch(stdout + stderr, /保护区|工作区|入口|普通词/);
+  assert.equal(stderr, '');
+  assert.equal(readFileSync(words, 'utf8'), list);
+  assert.equal(readlinkSync(junction), before);
+  assert.deepEqual(readdirSync(join(target, '资料')), []);
+});
+
+test('查链接：不进入联接指向的目录，不误报名字相近的目录，按工作目录解释清单相对路径', t => {
+  const { dir, run, words } = fixture(t);
+  const work = join(dir, '工作区');
+  const target = join(work, '资料');
+  const other = join(dir, '别处');
+  mkdirSync(target, { recursive: true });
+  mkdirSync(other);
+  mkdirSync(join(work, '资料副本'));
+  symlinkSync(other, join(work, '向外'), 'junction');
+  symlinkSync(target, join(other, '不应检查'), 'junction');
+  symlinkSync(join(work, '资料副本'), join(work, '相似'), 'junction');
+  writeFileSync(words, './资料/');
+  const args = ['links', '--words', words, '--dir', work];
+  assert.deepEqual(run(0, ...args), { stdout: '', stderr: '' });
+  symlinkSync(process.platform === 'win32' ? target : '资料', join(work, '向内'),
+    process.platform === 'win32' ? 'junction' : 'dir');
+  assert.match(run(1, ...args).stdout, /第 1 行.*1 个链接/);
+  writeFileSync(words, './资料/更深一层');
+  assert.match(run(1, ...args).stdout, /第 1 行/);
+});
+
+test('查链接：目录本身是联接、路径无效、没有可查的路径或参数不全时，不能报平安', t => {
+  const { dir, run, words } = fixture(t);
+  const link = join(dir, '入口');
+  symlinkSync(dir, link, 'junction');
+  writeFileSync(words, './保护区');
+  const args = ['links', '--words', words];
+  for (const path of [link, words, join(dir, '不存在')]) {
+    assert.match(run(2, ...args, '--dir', path).stderr, /无法检查/);
+  }
+  assert.match(run(2, ...args).stderr, /用法/);
+  for (const value of ['普通词', './保护区/*', '/']) {
+    writeFileSync(words, value);
+    const { stderr } = run(2, ...args, '--dir', dir);
+    assert.match(stderr, /路径/);
+    assert.doesNotMatch(stderr, /普通词|保护区/);
+  }
+});
+
+test('查链接：目标已删除仍按地址提醒，提示与清单重名时不泄露原词', t => {
+  const { dir, run, words } = fixture(t);
+  const work = join(dir, '工作区');
+  const target = join(dir, '已移走');
+  mkdirSync(work);
+  mkdirSync(target);
+  symlinkSync(target, join(work, '旧入口'), 'junction');
+  rmSync(target, { recursive: true });
+  const args = ['links', '--words', words, '--dir', work];
+  writeFileSync(words, target);
+  assert.match(run(1, ...args).stdout, /第 1 行.*1 个链接/);
+  writeFileSync(words, `链接\n${target}`);
+  const { stdout, stderr } = run(1, ...args);
+  assert.doesNotMatch(stdout + stderr, /链接|已移走|旧入口/);
+  assert.equal(existsSync(target), false);
 });
 
 test('命中按步骤和工具分组，统计键、嵌套值和消息片段，保留清单行号', t => {
