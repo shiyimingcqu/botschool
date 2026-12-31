@@ -10,18 +10,25 @@ permissions:
 
 jobs:
   check:
+    name: 检查文档、版本号和介绍页
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0 # 要和当前分支上次发布的教材比较
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
           package-manager-cache: false
       - run: node scripts/check.mjs
+      - run: node scripts/check-course.mjs
+      - name: 用浏览器打开介绍页，检查动画、复制按钮和页面布局
+        timeout-minutes: 10
+        run: node scripts/check-page.mjs
 
-  install:
+  test:
+    name: 工具测试 · ${{ matrix.os }} · Node ${{ matrix.node }}
     strategy:
       fail-fast: false
       matrix:
@@ -36,4 +43,18 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - run: node --test scripts/install.test.mjs
+      - name: 测试安装、电脑检查、文档、浏览器启动、版本号、分工方案和 Muse 任务桥
+        run: >-
+          node --test --test-concurrency=2
+          scripts/install.test.mjs scripts/install.safety.test.mjs
+          scripts/release.test.mjs scripts/check.test.mjs scripts/check-lang.test.mjs scripts/check-course.test.mjs scripts/check-page.test.mjs
+          scripts/doctor.test.mjs scripts/doctor-pack.test.mjs
+          scripts/plan-check.test.mjs scripts/plan-check-language.test.mjs scripts/plan-check-pack.test.mjs
+          channels/muse-bridge/muse-bridge.test.mjs
+      - name: 用假终端检查 Dot 传话脚本
+        if: runner.os == 'Windows'
+        timeout-minutes: 20
+        run: node --test channels/ask-dot/ask-dot.test.mjs
+      - name: 测试防外泄工具（需要内置的 node:sqlite）
+        if: matrix.node == '24'
+        run: node --test tools/session-guard/guard.test.mjs

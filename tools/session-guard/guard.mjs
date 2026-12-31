@@ -1,10 +1,11 @@
-// Node 24。只读用户明确给出的文件，不查找配置或会话库。
-import { readFileSync } from 'node:fs';
+// Node 24。只检查用户指定的文件或目录，不查找配置或会话库。
+import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve, sep, toNamespacedPath } from 'node:path';
 
 function parseArgs([command, ...args]) {
   if (command === 'rules' && args.length === 1 && args[0] === '--read-only') return { command, readOnly: true };
-  const allowed = command === 'rules' ? ['--words'] : ['--words', '--db', '--since', '--session'];
-  if (command !== 'rules' && command !== 'scan') return;
+  if (!['rules', 'links', 'scan'].includes(command)) return;
+  const allowed = { rules: ['--words'], links: ['--words', '--dir'], scan: ['--words', '--db', '--since', '--session'] }[command];
   const options = { command };
   for (let i = 0; i < args.length; i += 2) {
     const flag = args[i], value = args[i + 1];
@@ -13,7 +14,7 @@ function parseArgs([command, ...args]) {
     if (key in options) return;
     options[key] = value;
   }
-  if (!options.words || (command === 'scan' && !options.db)) return;
+  if (!options.words || (command === 'scan' && !options.db) || (command === 'links' && !options.dir)) return;
   if (options.since !== undefined) {
     if (!/^\d+(?:\.\d+)?$/.test(options.since)) return;
     const ms = Math.ceil(Number(options.since) * 3600000);
@@ -35,8 +36,14 @@ function loadWords(file) {
   return words;
 }
 
-function policyConfig(resources) {
+function containsWord(text, words) {
+  const normalized = normalize(text);
+  return words.some(({ match }) => normalized.includes(match));
+}
+
+function policyConfig(resources, deniedActions = []) {
   const policies = Array.from(resources, resource => ({ action: 'tool.use', resource, effect: 'deny' }));
+  for (const action of deniedActions) policies.push({ action, resource: '*', effect: 'deny' });
   return JSON.stringify({ policies }, null, 2);
 }
 
@@ -57,6 +64,13 @@ const orcaCommands = [
   'contacts find', 'drive search', 'drive read', 'docs read', 'sheets read', 'linear *list', 'linear search', 'jira *list',
 ];
 
+function policyPath(word) {
+  // 配置中的通配符和变量会改变原路径的含义。
+  if (/[*?]|\{(?:env|file):/i.test(word)) return;
+  const path = word.replaceAll('\\', '/').replace(/(?<!^)\/{2,}/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
+  if (path && !/^[a-z]:$/i.test(path)) return path;
+}
+
 function rules(words) {
   // 可执行文件可能带目录、.exe 或全局参数。探针用 echo 触发同一条规则。
   const resources = new Set([
@@ -65,10 +79,8 @@ function rules(words) {
   ]);
   for (const { word } of words) {
     if (!/[\\/]/.test(word)) continue;
-    // 配置中的通配符和变量会改变原路径的含义。
-    if (/[*?]|\{(?:env|file):/i.test(word)) return;
-    const path = word.replaceAll('\\', '/').replace(/(?<!^)\/{2,}/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
-    if (!path || /^[a-z]:$/i.test(path)) return;
+    const path = policyPath(word);
+    if (!path) return;
     for (const variant of [path, path.replaceAll('/', '\\')]) {
       for (const action of ['read', 'edit', 'external_directory', 'shell']) {
         resources.add(`${action}:*${variant}*`);
@@ -76,6 +88,47 @@ function rules(words) {
     }
   }
   return policyConfig(resources);
+}
+
+function containsPath(parent, child) {
+  const rest = relative(parent, child);
+  return !isAbsolute(rest) && rest !== '..' && !rest.startsWith('..' + sep);
+}
+
+// 只比对链接上写的地址。不能用 realpath 或 stat 访问目标，目标可以不存在。
+function checkLinks(dir, words) {
+  const root = resolve(dir);
+  const paths = [];
+  for (const { line, word } of words) {
+    if (!/[\\/]/.test(word)) continue;
+    const path = policyPath(word);
+    if (!path) return fail('请检查清单路径，不能填根目录、通配符或配置变量。', words);
+    paths.push({ line, path: toNamespacedPath(resolve(root, path)), count: 0 });
+  }
+  if (!paths.length) return fail('请在清单中填写要保护的路径。', words);
+  const pending = [root];
+  while (pending.length) {
+    const folder = pending.pop();
+    if (!lstatSync(folder).isDirectory()) return fail('无法检查：请选择普通文件夹。', words);
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const file = join(folder, entry.name);
+      if (entry.isDirectory()) pending.push(file);
+      if (!entry.isSymbolicLink()) continue;
+      const target = toNamespacedPath(resolve(folder, readlinkSync(file)));
+      for (const item of paths) {
+        // 指向上级目录的链接也可能让人看到里面的受保护目录。
+        if (containsPath(item.path, target) || containsPath(target, item.path)) item.count++;
+      }
+    }
+  }
+  let status = 0;
+  for (const { line, count } of paths) {
+    if (!count) continue;
+    status = 1;
+    const message = `清单第 ${line} 行：有 ${count} 个链接指向这条路径、它的上级或下级，请检查。`;
+    if (!containsWord(message, words)) console.log(message);
+  }
+  return status;
 }
 
 function occurrences(text, word) {
@@ -88,14 +141,25 @@ function occurrences(text, word) {
 }
 
 function countText(text, words, hits) {
-  const plain = normalize(text);
-  // 工具的输出有时又包了一层 JSON。保留原串匹配，以免误解路径中的 \u1234。
-  const decoded = text.includes('\\u')
-    ? normalize(text.replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16))))
-    : plain;
+  const versions = [];
+  for (let depth = 0; depth <= 2; depth++) {
+    versions.push(normalize(text));
+    // 工具的输出有时又包了一层 JSON。保留原串，以免误解路径中的 \u1234。
+    if (text.includes('\\u')) {
+      const unescaped = text.replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+      if (unescaped !== text) versions.push(normalize(unescaped));
+    }
+    if (depth === 2 || !text.includes('%')) break;
+    // 只解连续的 %XX 字节。坏掉的 UTF-8 字节不影响旁边的文字，普通百分号照旧。
+    const decoded = text.replace(/(?:%[\da-f]{2})+/gi, bytes =>
+      Buffer.from(bytes.replaceAll('%', ''), 'hex').toString('utf8'));
+    if (decoded === text) break;
+    text = decoded;
+  }
   for (const { line, match } of words) {
-    let n = occurrences(plain, match);
-    if (decoded !== plain) n = Math.max(n, occurrences(decoded, match));
+    // 同一处可能在原文、解码一次和解码两次后都能找到，不能相加。
+    let n = 0;
+    for (const version of versions) n = Math.max(n, occurrences(version, match));
     if (n) hits.set(line, (hits.get(line) ?? 0) + n);
   }
 }
@@ -181,26 +245,47 @@ function scan({ db: file, session, cutoff }, words) {
   }
   if (!rows.length) return 0;
   rows.unshift(['标题', '时间', '步骤', '工具', '清单行', '次数']);
-  // 清单也可能与工具名、表头或数字重名。输出前再查一次所有列。
+  // 词里可以有制表符。每加一列都检查拼好的内容，包括之前遮掉的空列。
   for (const row of rows) {
-    console.log(row.map(cell => {
-      const text = normalize(String(cell));
-      return words.some(({ match }) => text.includes(match)) ? '' : cell;
-    }).join('\t'));
+    let line = '';
+    for (const [i, cell] of row.entries()) {
+      if (i) line += '\t';
+      if (!containsWord(line + cell, words)) line += cell;
+    }
+    console.log(line);
   }
   return 1;
 }
 
-function fail(message) {
-  console.error(message);
+function fail(message, words = []) {
+  // 固定提示也可能和清单重名。两种说法都不安全时只返回退出码。
+  if (containsWord(message, words)) message = '出错了，请检查输入。';
+  if (!containsWord(message, words)) console.error(message);
   return 2;
 }
 
+function usage(args) {
+  const message = '用法：guard.mjs rules --read-only 或 rules --words <清单> 或 links --words <清单> --dir <工作文件夹> 或 scan --words <清单> --db <库> [--since 小时数] [--session 编号]';
+  // 其他参数有误时，只用明确指定的清单检查提示，不打开会话库。
+  const i = args.indexOf('--words');
+  if (!['scan', 'links'].includes(args[0]) || i < 0) return fail(message);
+  if (i !== args.lastIndexOf('--words')) return 2;
+  const file = args[i + 1];
+  if (!file?.trim() || file.startsWith('--')) return fail(message);
+  try {
+    return fail(message, loadWords(file));
+  } catch {
+    return fail(message);
+  }
+}
+
 function main() {
-  const options = parseArgs(process.argv.slice(2));
-  if (!options) return fail('用法：guard.mjs rules --read-only 或 rules --words <清单> 或 scan --words <清单> --db <库> [--since 小时数] [--session 编号]');
+  const args = process.argv.slice(2);
+  const options = parseArgs(args);
+  if (!options) return usage(args);
   if (options.readOnly) {
-    console.log(policyConfig(['shell:*', 'edit:*', 'write:*', 'subagent:*', 'external_directory:*']));
+    console.log(policyConfig(['shell:*', 'edit:*', 'write:*', 'subagent:*', 'external_directory:*',
+      'webfetch:*', 'websearch:*', 'execute:*'], ['websearch.use']));
     return 0;
   }
   let words;
@@ -210,9 +295,16 @@ function main() {
     return fail('无法读取清单，请检查文件及 UTF-8 编码。');
   }
   if (!words.length) return fail('清单为空，请至少填写一个词或路径。');
+  if (options.command === 'links') {
+    try {
+      return checkLinks(options.dir, words);
+    } catch {
+      return fail('无法检查全部链接，请检查工作文件夹和读取权限。', words);
+    }
+  }
   if (options.command === 'rules') {
     const config = rules(words);
-    if (!config) return fail('清单路径不能是根目录，不能含通配符或配置变量。');
+    if (!config) return fail('清单路径不能是根目录，不能含通配符或配置变量。', words);
     console.log(config);
     console.error('在 OpenCode 的 shell 工具中验证拦截：echo orca-guard-test bot list');
     return 0;
@@ -221,7 +313,7 @@ function main() {
     return scan(options, words);
   } catch {
     // 系统和 SQLite 的原始错误可能含路径、SQL 或 JSON 片段。
-    return fail('无法扫描：请检查会话库是否存在、可读，表结构和数据格式是否正确。');
+    return fail('无法扫描：请检查会话库是否存在、可读，表结构和数据格式是否正确。', words);
   }
 }
 

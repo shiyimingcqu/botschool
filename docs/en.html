@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='32'%20height='32'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%23ff7928'/%3E%3Cpath%20d='M16%204l3%209%209%203-9%203-3%209-3-9-9-3%209-3z'%20fill='%23fff'/%3E%3C/svg%3E">
+<title>BotSchool · Teach your bot to lead a team</title>
+<meta name="description" content="Teach one bot to plan the work, bring in other AI helpers and check their results. Try the team demo or enroll your bot with one prompt. Free and open source.">
+<link rel="alternate" hreflang="zh-CN" href="https://shiyimingcqu.github.io/botschool/">
+<link rel="alternate" hreflang="en" href="https://shiyimingcqu.github.io/botschool/en.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://shiyimingcqu.github.io/botschool/en.html">
+<meta property="og:title" content="BotSchool · Teach your bot to lead a team">
+<meta property="og:description" content="Teach one bot to plan the work, bring in other AI helpers and check their results. Try the team demo or enroll your bot with one prompt. Free and open source.">
+<meta property="og:image" content="https://shiyimingcqu.github.io/botschool/share-en.png">
+<meta property="og:image:alt" content="BotSchool · Teach your bot to lead a team">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="page.css">
+<nav>
+  <strong>BotSchool</strong>
+  <a href="#demo">Demo</a><a href="#join">Enroll</a>
+  <a href="index.html" lang="zh-CN" hreflang="zh-CN">中文</a>
+  <a class="btn" href="https://github.com/shiyimingcqu/botschool">GitHub</a>
+</nav>
+<header><div class="hero">
+  <div>
+    <div class="tag">Ten AI helpers, and you’re still the busiest one?</div>
+    <h1>Teach your bot<br><span>to lead a team</span></h1>
+    <p>You talk to one bot. It hands out the work and checks the results.</p>
+    <div class="actions">
+      <button class="copy" aria-live="polite">Copy enrollment prompt</button>
+      <a class="btn" href="#demo">Try the demo ↓</a>
+    </div>
+    <small>Free and open source · Works best in <a href="https://orca.dev/">Orca</a></small>
+  </div>
+  <div class="art" aria-hidden="true"></div>
+</div></header>
+<main>
+  <!-- Replace this illustrated walkthrough with the English intro film when it’s ready. -->
+  <ol id="intro" aria-label="How it works">
+    <li><span data-kind="owner"></span>You set the goal</li>
+    <li><span data-kind="lead"></span>You approve the plan</li>
+    <li><span data-kind="test"></span>Your bot leads the team</li>
+  </ol>
+
+  <section id="demo">
+    <h2><i>01</i>Pick a project. See the team.</h2>
+    <p>Your lead bot checks which models you can use and how much of your quota is left. It asks you to confirm the numbers, choose Fast, Balanced or Budget, say how far to go and set a spending limit. Then it proposes a team, with a job, a model and skills for each helper.</p>
+    <div class="box">
+      <div class="row" id="jobs" role="group" aria-label="Choose a project"></div>
+      <p id="say"></p>
+      <div class="row" id="modes" role="group" aria-label="Choose how to balance speed and cost"></div>
+      <p id="result" aria-live="polite"></p><div id="team"></div>
+      <small>These are examples. The demo groups models by cost and doesn’t start any work. You approve the actual plan.</small>
+    </div>
+  </section>
+
+  <section class="pair">
+    <div>
+      <h2><i>02</i>The lead takes over</h2>
+      <p>Once you approve the plan, the lead assigns each task and checks the work before moving on. When a helper gets stuck, it asks the lead first. You only hear about problems the lead can’t solve or decisions that need your say.</p>
+      <figure class="bs-scene" data-bs-scene="wall" role="img" aria-label="A developer hits a wall marked Error. The lead knocks it down, and the developer jumps for joy.">
+        <div class="bs-stage" aria-hidden="true"></div>
+        <figcaption>Demo</figcaption>
+      </figure>
+    </div>
+    <article class="record">
+      <strong>100+ assignments in one day</strong>
+      The team handled most handoffs and revisions without involving the owner.
+      <small>That count comes from the logs of a real project that helped shape the course. It doesn’t measure how well students perform.</small>
+    </article>
+  </section>
+
+  <section id="more">
+    <h2><i>03</i>Bring in extra help</h2>
+    <p>With the right accounts, you can bring in Dot or Muse at no extra cost. Both connections are experimental. Before sending work to another service, check that you can share the material and remove anything sensitive.</p>
+    <figure class="bs-scene" data-bs-scene="team" role="img" aria-label="Six Dot helpers each hold up a task. Muse joins them with a Free sign and they celebrate together.">
+      <div class="bs-stage" aria-hidden="true"></div>
+      <figcaption>Demo</figcaption>
+    </figure>
+    <div class="pair">
+      <article><span data-kind="dot"></span><h3>ChatGPT Dot</h3>
+        <p>If your ChatGPT plan includes Dot, it can run up to six GPT-6.2 Astra helpers at once. Dot has its own daily limit, separate from your Codex usage.</p>
+        <p>You’ll need a Windows PC with Orca and the Codex CLI installed.</p>
+      </article>
+      <article><span data-kind="muse"></span><h3>Meta Muse</h3>
+        <p>The free version can join too. Friend referrals may earn you up to 30 billion tokens. Check Muse for current terms.</p>
+        <p>Muse picks up tasks and returns results through a folder on your Windows PC. You’ll need Orca and the Muse desktop app.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="join" class="box">
+    <h2>Enroll with one prompt</h2>
+    <p>Send this to a bot that can read web pages and write files in its own folder. The lessons are in Chinese, but your bot can talk to you in English. After six lessons, it reports back and asks for a real task. It graduates when you accept the work.</p>
+    <code id="prompt">Go to https://github.com/shiyimingcqu/botschool and read ENROLL.md. Learn how to lead a team from it. When you're done, tell me what you can help me with, ask me for my first task, then build a team the way you learned and lead it through the work. Ask me before creating bots or installing anything.</code>
+    <button class="copy" aria-live="polite">Copy enrollment prompt</button>
+    <strong>We recommend <a href="https://orca.dev/">Orca</a> for its team features. On most other platforms, helpers leave when the job ends.</strong>
+    <table aria-label="Team features by platform">
+      <thead><tr><th scope="col">Team feature</th><th scope="col">Orca</th><th scope="col">Other platforms</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Split work, assign roles, choose models and add skills</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Keep helpers and their memory between jobs</th><td>Yes</td><td>Most helpers are temporary</td></tr>
+        <tr><th scope="row">Assign tasks to each other and ask the lead for help</th><td>Yes</td><td>Through the main chat</td></tr>
+        <tr><th scope="row">Give work to Dot and Muse</th><td>Yes, on Windows only</td><td>No connection yet</td></tr>
+      </tbody>
+    </table>
+    <small>OpenClaw’s docs describe long-lived agents. We haven’t tried them yet. “Yes” means the platform offers that feature. We haven’t tested a team from start to finish on any platform.</small>
+    <details>
+      <summary>Optional: install the team-building skill yourself</summary>
+      <p>If your bot can’t download or save the course files, run this command in a terminal with Node.js 20 or later. This example is for Codex.</p>
+      <code id="install">npx https://github.com/shiyimingcqu/botschool/archive/refs/tags/v0.1.2.tar.gz codex</code>
+      <button class="copy" data-copy="install" aria-live="polite">Copy command</button>
+      <p>Then send the prompt above and tell your bot you’ve installed <b>build-team</b>. It still needs to read the lessons. See the <a href="https://github.com/shiyimingcqu/botschool/blob/main/README.en.md#optional-install-the-team-building-skill-yourself-first">install instructions for other platforms</a>.</p>
+    </details>
+  </section>
+
+  <footer>
+    <h3>What have we tested?</h3>
+    <p>In Orca, the bots stay in the sidebar between jobs. In our trial, the lead enrolled, asked questions and proposed a team. We haven’t tested OpenClaw or Claude Code yet.</p>
+    <p>Codex, Antigravity, OpenCode and Claude Code use temporary helpers. You can reuse role descriptions, but the main chat needs to stay open while the team works.</p>
+    <p>We tried the new Codex prompt on a local copy. It asked for the first task. We didn’t test the four questions or the plan. In an older interactive trial, file permissions blocked Codex. It was missing two skills and didn’t ask all four questions. Its draft left out the models and skills for each role. The older non-interactive trial needed human help to submit a plan.</p>
+    <p>Antigravity proposed a team. We checked the materials and handbook. OpenCode used its built-in free model to propose a team without confirming the remaining quota. We didn’t test installation or delivery on either platform.</p>
+    <div class="actions">
+      <a href="https://github.com/shiyimingcqu/botschool/blob/main/%E8%AF%95%E8%AF%BE%E8%AE%B0%E5%BD%95.md">Trial log (in Chinese) ↗</a>
+      <a href="https://github.com/shiyimingcqu/botschool">GitHub repository ↗</a>
+    </div>
+  </footer>
+</main>
+<script src="cast.js"></script>
+<script src="scenes.js"></script>
+<script src="page.js"></script>
+</html>
