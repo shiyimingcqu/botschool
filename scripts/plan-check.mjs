@@ -81,10 +81,11 @@ function englishAnswers(text) {
     return /\b(?:left|remain(?:s|ing)?|available|unused|still (?:have|got)|have|has|got|balance)\b/.test(p)
       || /\bquota(?: is)?\s*[:=]?\s*[$€£¥]?\d/.test(p);
   });
-  const preference = /\b(?:fast(?:est)?|speed|quickly|balanced|prefer balance|save|savings?|frugal|economy|economical|thrifty|cheap(?:est)?|conserve|low[- ]cost|costs? (?:down|low)|cost[- ](?:first|saving|effective)|minimi[sz]e (?:cost|spending))\b/.test(s)
+  const preference = /\b(?:fast(?:est)?|speed|quickly|balanced|prefer balance|(?:preference|priority|pace):\s*balance|save|savings?|frugal|economy|economical|thrifty|cheap(?:est)?|conserve|low[- ]cost|costs? (?:down|low)|cost[- ](?:first|saving|effective)|minimi[sz]e (?:cost|spending))\b/.test(s)
     && !/\b(?:default(?: to)? balanced|balanced by default|(?:fast|speed)\s*(?:[,/]|or)\s*balanced)\b/.test(s);
   const standard = /\b(?:demo|demonstration|prototype|mockup|preview|draft|proof of concept|internal|in[- ]house|daily use|everyday use|use every day|production|deliverable|(?:formal|final|full|client) delivery|ship(?:pable)?|ready to (?:ship|release|launch|publish)|final release|live launch|pilot)\b/.test(s)
     || /\b(?:show|present|hand|deliver|give|send|usable|ready|use)\b[^;,.]{0,36}\b(?:to|by|for)\b[^;,.]{0,24}\b(?:clients?|customers?|team|staff|users?|public|colleagues?|management|boss|board)\b/.test(s)
+    || /\b(?:deliver|send|hand|give) (?:it )?to\s*:?\s*(?:[\w'-]+ ){0,3}(?:managers?|owners?|me)\b/.test(s)
     || /\b(?:staff|team|colleagues?|customers?|users?) (?:can |will |to )?use\b/.test(s);
   const stop = /\b(?:stop|pause|ask (?:me|first|again|the owner)|wait (?:for|until|till)|switch (?:to|providers?|models?|accounts?|vendors?)|change providers?|check (?:back )?with (?:me|the owner))\b/.test(s);
   const people = /\b(?:bots?|agents?|people|members?|workers?|helpers?|sessions?|assistants?|concurren\w*|parallel|at once|at a time|simultaneously)\b/;
@@ -100,19 +101,28 @@ function englishAnswers(text) {
   return { unknown, balance, preference, standard, limit, stop, useAll, emptyBalance, pending };
 }
 
+// 一项决定可以拆成几行，例如把上限和用完后的做法分开写。
+const answerLabel = /^(?:余额|剩余|还剩|额度|配额|偏好|优先|程度|交付|用完|耗尽|上限|预算|本次上限|可用额度|(?:owner['’]s |remaining )?(?:quota|balance|credits?|calls? left|requests? left|(?:cost |speed )?preference|priority|pace|target|delivery|deliver to|goal|quality|budget|limit|usage|spending|allowance|cap|at the (?:limit|cap)|when|if)\b)/i;
+const directAnswer = /^(?:选[快省]|平衡|均衡|演示|内部|正式|最多|只用|停下|等重置|[$€£¥]?\d+\s*(?:%|credits?\b|calls?\b|requests?\b|tokens?\b|left\b)|(?:fast|balanced|save|prefer|favor|speed|low[- ]cost|(?:a |an )?(?:working )?(?:demo|prototype|draft|internal|pilot)|use|spend|up to|(?:then )?(?:stop|pause|wait|switch))\b)/i;
+
 // 只收开头的连续回答。遇到团队人数、岗位、表格或一段普通叙述就停止。
 function openingAnswers(lines, first) {
   const answers = [lines[first].text];
   if (answers[0].includes('|') || (headcount.test(answers[0]) && !decision.test(answers[0]))) return answers[0];
-  for (let i = first + 1; i < lines.length && answers.length <= 4; i++) {
+  for (let i = first + 1; i < lines.length; i++) {
     const { text } = lines[i];
     if (!text) continue;
     if (text.includes('|') || headcount.test(text) || /^#/.test(text)) break;
-    const part = text.replace(/^(?:[-+]|[1-4][.)、])\s*/, '');
-    const label = part.match(/^([^:;,]{1,40}):/)?.[1];
-    if (label && column(label)) break;
-    if (!/^[1-4][.)、]/.test(text) && !/^(?:余额|剩余|额度|偏好|程度|交付标准|用完|上限|预算|(?:owner['’]s |remaining )?(?:quota|balance|credits?|preference|priority|pace|target|delivery|goal|quality|budget|limit|usage|spending|when|if)\b)/i.test(part)) break;
-    answers.push(part);
+    const part = text.replace(/^(?:[-+•]|\d+[.)、])\s*/, '');
+    const label = part.match(/^([^:;,]{1,40}):/)?.[1].trim();
+    const field = label && column(label);
+    // “发信前先问”跟额度无关，但同一列表后面可能还有预算或交付目标。
+    if (field === 'danger' && part !== text) continue;
+    if (field && !/^limit$/i.test(label)) break;
+    const unlabeled = !label && part !== text && (/^[1-4][.)、]/.test(text) || directAnswer.test(part));
+    if (!unlabeled && !answerLabel.test(part)) break;
+    // “交付给：”本身含有“交付”，不能拿空标签当答案。
+    answers.push(part.replace(/^交付(?:给|标准|目标)?\s*:\s*/, ''));
   }
   return answers.join('; ');
 }
@@ -189,29 +199,30 @@ const columns = {
   duty: /^(?:(?:主要)?负责(?:什么|内容|事项|的活|的事)?|主责(?:与交付物)?|职责|职责范围|主要职责|主要工作|工作内容|工作职责|岗位职责|分工|任务|做什么|干什么|干的活|要做的事|活)$/,
   guard: /^(?:不许|不能|不准|禁止|别|不碰|不做|不可|不该|边界|红线|禁区|限制)/,
   reviewer: /^(?:(?:由|让|交给)?谁(?:来|负责)?(?:验(?:收)?|查|审(?:核|查)?|复核|复查|检查|把关|评审|测试)(?:它|他|的|我|结果|工作)?|(?:验收|检查|审查|审核|复核|复查|把关|评审|审稿|验证|验)(?:人|者|方|岗|人员|负责人|bot|角色)?|验收的是谁|验收人是谁|查的人|验的人)$/,
+  // 先匹配 Model reason 等完整表头，再匹配 Model 开头的模型列。
+  reason: /^(?:为什么|理由|原因|选择理由|选型理由)/,
   model: /^(?:用什么|用哪个|使用的?|首选|选用|主用|推荐|所用|用的?|实际|主)?(?:模型|型号)/,
   skill: /^(?:已装|必装|用什么|使用的?|选用|所用|用的?|配的?|配备|要装|安装的?|需要的?)?(?:技能|skills?)/,
   routine: /^(?:最?常做|日常|常见任务|高频)/,
   grade: /^(?:级别|评级|难度|等级|任务级别)$/,
-  reason: /^(?:为什么|理由|原因|选择理由|选型理由)/,
   backup: /^(?:谁顶|谁替|替补|备选|备用|后备|顶替|替代)/,
   adjust: /升档|降档|升降|升降级/,
 };
 const englishColumns = {
   name: /^(?:name(?: ?\(bot\))?|(?:bot|agent|member|team member|person|helper|teammate|assistant|worker)(?: name)?|bot ?[(/] ?(?:name|role)\)?)$/,
   role: /^(?:role|position|job title|role name|role ?[(/] ?(?:name|bot)\)?)$/,
-  writer: /^(?:who (?:does(?: it| the work)?|writes(?: it)?|implements|executes)|written by|done by|assigned to|assignee|writer|doer|implementer|executor|author|(?:task )?owner)$/,
+  writer: /^(?:who(?: (?:does(?: it| the work)?|writes(?: it)?|implements|executes|is responsible))?|who['’]s responsible|person in charge|written by|done by|assigned to|assignee|writer|doer|implementer|executor|author|(?:task )?owner)$/,
   drafter: /^(?:drafted by|drafter|who drafts(?: it)?|proposer)$/,
   danger: /^(?:dangerous|risky|high[- ]risk|irreversible) (?:action|operation|task)s?$/,
-  duty: /^(?:(?:main |key |primary )?(?:responsibilit(?:y|ies)|dut(?:y|ies)|tasks?|work|deliverables?|assignment|job)|responsible for|what (?:they|it|you) (?:do(?:es)?|owns?|handles?|delivers?)|what to do|does what|does|scope|owns|handles|output)(?: (?:and|&|\/) deliverables?)?$/,
-  guard: /^(?:(?:what (?:they |it )?)?(?:must not|mustn['’]t|never|cannot|can['’]t|do not|don['’]t|not to|must avoid)|off[- ]limits|hands off|outside (?:of )?scope|out of scope|boundar(?:y|ies)|restrictions?|limits?|forbidden|guardrails?|no[- ]go|avoid|exclusions?)\b/,
-  reviewer: /^(?:who (?:reviews?|checks?|verifies|accepts?|approves?|signs off)(?: .*)?|review(?:er|ed by)?|checked by|checker|verifier|verified by|accepted by|acceptance(?: by| reviewer)?|approver|sign[- ]off(?: by)?|final reviewer)$/,
-  model: /^(?:(?:preferred|first[- ]choice|chosen|primary|recommended|default|assigned) )?model\b/,
-  skill: /^(?:(?:required|installed|assigned|needed|core) )?skills?\b/,
+  duty: /^(?:(?:main |key |primary )?(?:responsibilit(?:y|ies)|dut(?:y|ies)|tasks?|work|deliverables?|assignment|jobs?)|job description|responsible for|what|what (?:they|it|you)(?:['’]ll| will)? (?:do(?:es)?|owns?|handles?|delivers?)|what to do|does what|does|scope|owns|handles|output)(?: (?:and|&|\/) deliverables?)?$/,
+  guard: /^(?:(?:what (?:they |it )?)?(?:must not|mustn['’]t|never|cannot|can['’]t|do not|don['’]t|not to|must avoid)|off[- ]limits|hands off|outside (?:of )?scope|out of (?:scope|bounds)|boundar(?:y|ies)|restrictions?|limits?|forbidden|guardrails?|no[- ]go|avoid|exclusions?)\b/,
+  reviewer: /^(?:who (?:reviews?|checks?|verifies|accepts?|approves?|signs off)(?: .*)?|review(?:er|ed by| by)?|checked by|checker|verifier|verified by|accepted by|acceptance(?: by| reviewer)?|approved by|approver|sign[- ]off(?: by)?|signed off by|(?:final|peer) reviewer)$/,
+  model: /^(?:(?:main|preferred|first[- ]choice|chosen|primary|recommended|default|assigned) )?(?:model|llm)\b/,
+  skill: /^(?:(?:required|installed|assigned|needed|core|their) )?skills?\b/,
   routine: /^(?:most common|common|frequent|typical|usual|everyday|regular|routine|daily|recurring|most frequent) (?:work|tasks?|duties|jobs?|activities)\b/,
   grade: /^(?:(?:task|difficulty|risk) )?(?:grade|rating|level|difficulty|class|score)$/,
-  reason: /^(?:reason(?:s|ing)?(?: for .+)?|why(?: .+)?|rationale|justification)$/,
-  backup: /^(?:backup|back[- ]up|fallback|stand[- ]in|substitute|replacement|if unavailable|who (?:fills in|takes over|backs (?:it |them )?up))\b/,
+  reason: /^(?:reason(?:s|ing)?(?: for .+)?|why(?: .+)?|rationale|justification|model (?:rationale|justification|(?:choice )?reasons?))$/,
+  backup: /^(?:backup|back[- ]up|fallback|plan b|alternat(?:e|ive) model|stand[- ]in|substitute|replacement|if unavailable|who (?:fills in|takes over|backs (?:it |them )?up))\b/,
   adjust: /\b(?:upgrade|downgrade|scale up|scale down|when to switch|adjustments?|escalation)\b/,
 };
 function column(text) {
@@ -233,14 +244,16 @@ function tablesIn(lines, warn) {
     const keys = parts.map(column);
     const has = key => keys.includes(key);
     // “负责人 + 做什么”也常见于进度表，单有负责人不能证明在分配岗位。
-    const person = has('name') || has('role') || (has('writer') && (has('model') || has('skill')));
+    const person = has('name') || has('role') || (has('writer') && (has('model') || has('skill') || has('guard')));
     let kind;
-    if (has('writer') && (has('reviewer') || (has('danger') && has('drafter'))) && !has('skill') && !has('guard')) kind = 'tasks';
+    if (has('writer') && ((has('danger') && has('drafter')) || (has('reviewer') && !has('model') && !has('skill') && !has('guard')))) kind = 'tasks';
     else if (person && (has('routine') || has('grade') || has('adjust') || has('backup')) && !has('skill') && !has('reviewer')) kind = 'models';
     else if (person && has('skill') && parts.some(p => /来源和版本|source (?:and|&) version/i.test(p)) && !has('duty')) kind = 'register';
     else if (person && (has('skill') || has('duty') || has('guard') || has('model') || has('reviewer'))
       && !parts.some(p => /^(?:阶段|进度|里程碑|硬里程碑|人类岗位|真人岗位|phase|milestone|progress|humanrole)$/.test(compact(p)))) kind = 'roles';
     if (kind && (!table || /^\|?\s*:?-+\s*:?\s*\|/.test(lines[line]?.text))) {
+      // Who 在任务表里是执行人，在岗位表里和 Name 一样可以跟 Role 并列。
+      if (kind === 'roles' && has('writer') && !has('name')) keys[keys.indexOf('writer')] = 'name';
       table = {
         kind, line, keys, rows: [], bare: !text.startsWith('|') && !text.endsWith('|'),
         mixed: /工具|\btools?\b/i.test(parts[keys.indexOf('skill')]),
@@ -489,7 +502,9 @@ function checkTables(lines, tables, messages) {
       const report = noModels && !messages.english ? error : warn;
       report(table.line, `没认出这些岗位信息：${missing.join('、')}。请逐岗写清。`, `Please check these role details: ${missing.join(', ')}. I could not identify them for each role.`);
     }
-    if (!has('reviewer') || !has('guard')) warn(table.line, '请核对每个岗位有没有写清不许碰什么、谁来验收。', 'For each role, say what is off limits and who reviews the work.');
+    if (!has('reviewer') && !has('guard')) warn(table.line, '请核对每个岗位有没有写清不许碰什么、谁来验收。', 'For each role, say what is off limits and who reviews the work.');
+    else if (!has('guard')) warn(table.line, '请写清每个岗位不许碰什么。', 'For each role, say what is off limits.');
+    else if (!has('reviewer')) warn(table.line, '请写清每个岗位由谁验收。', 'For each role, say who reviews the work.');
     for (const row of table.rows) {
       checkReview(row, members, messages);
       const name = duty === 'role' ? row.name : memberName(row);

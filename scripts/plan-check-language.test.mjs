@@ -209,3 +209,94 @@ test('同一行技能过多和来源不明合并说，整句说明不按单词�
   one(small.replace('interface-check', 'oak, elm, lily, sand, leaf'), 'Show minutes', 'error', /5 skills.*sources/);
   one(small.replace('interface-check', 'check the timetable for errors'), 'Show minutes', 'warning', /may have/);
 });
+
+const bakery = fixture('headers/bakery');
+const [bakeryOpening, bakeryTable] = bakery.split('\n\n');
+const firstLine = small.split('\n')[0];
+
+test('面包店：Who 和 Job 是分工表，已有 Checked by，只提醒补边界', () => {
+  const message = one(`${firstLine}\n\n${bakeryTable}`, '| Who |', 'warning', /off limits/);
+  assert.doesNotMatch(message, /review/);
+});
+
+test('面包店：按项目符号读 Owner decisions，认出 Deliver to 的收件人', () => {
+  assert.deepEqual(checkPlan(small.replace(firstLine, () => bakeryOpening)), []);
+});
+
+test('面包店：缺边界仍逐行查模型、技能和自验收', () => {
+  one(bakery, '| Who |', 'warning', /off limits/);
+  const plan = bakery.replace('verify-numbers | Pat', 'verify-numbers | Nell')
+    .replace('| Oak | The shop', '| TBD | The shop').replace('small-task', '');
+  const issues = checkPlan(plan);
+  assert.deepEqual(issues.map(i => [i.line, i.level]), [[7, 'warning'], [9, 'error'], [10, 'error'], [10, 'error']]);
+  assert.match(issues[1].message, /Nell.*own work/);
+  assert.match(issues[2].message, /skills.*Pat/);
+  assert.match(issues[3].message, /Pat.*model/);
+});
+
+const orchard = fixture('headers/orchard');
+const bus = fixture('headers/night-bus');
+const priceTags = fixture('headers/菜场价签');
+const rain = fixture('headers/雨量记录');
+
+test('果园：换列序、问号和缩写，能查出缺理由、缺备用和自验收', () => {
+  assert.deepEqual(checkPlan(orchard), []);
+  one(orchard.replace('Crate sizes vary', ''), 'Count apples', 'warning', /Mo.*why/);
+  one(orchard.replace('label | Elm', 'label | '), 'packing list', 'warning', /June.*backup/);
+  one(orchard.replace('June | Count', 'Mo | Count'), 'Count apples', 'error', /Mo.*own work/);
+});
+
+test('夜班车：没有外框的表也能读出 LLM 和 Approved by', () => {
+  assert.deepEqual(checkPlan(bus), []);
+  one(bus.replace('| Cedar | Times', '| TBD | Times'), 'final departure', 'error', /Jo.*model/);
+  one(bus.replace('Max | Fare', '| Fare'), 'final departure', 'error', /reviewer.*Jo/);
+});
+
+test('中文对照：圆点列表和单行决定都保留，错误落到对应行', () => {
+  assert.deepEqual(checkPlan(priceTags), []);
+  assert.deepEqual(checkPlan(rain), []);
+  one(priceTags.replace('摊主每天用。', ''), '主人的决定', '提醒', /做到什么程度/);
+  one(priceTags.replace('核对单价', ''), '| 阿元 |  |', '错误', /阿元.*负责/);
+  one(rain.replace('仪器设置 | 小川', '仪器设置 | 小满'), '仪器设置', '错误', /小满.*验收/);
+});
+
+test('批准危险操作不能替代额度用完时的决定，也不截断后续决定', () => {
+  const noStop = orchard.replace('* **At the limit:** wait for a reset.', '');
+  const message = one(noStop, 'Owner', 'warning', /what to do at the limit/);
+  assert.doesNotMatch(message, /remaining quota|prioritize|delivery goal|how much quota/);
+  one(orchard.replace('the farm owner', 'as discussed'), 'Owner', 'warning', /delivery goal/);
+  one(orchard.replace('45.', ''), 'Owner', 'warning', /remaining quota/);
+  one(bus.replace('12 calls', '2 helpers at once'), 'Owner', 'warning', /how much quota/);
+});
+
+test('项目符号可以直接写回答，不能借下一节、岗位卡或普通说明凑答案', () => {
+  const opening = `## Owner decisions
+- 40 calls left
+- Balanced
+- A working demo
+- Use up to 6 calls
+- Then stop and ask me`;
+  const plan = small.replace(firstLine, opening);
+  assert.deepEqual(checkPlan(plan), []);
+  for (const next of ['## First week', '- Job: deliver a demo', '- First week: deliver a demo', 'Three helpers will start tomorrow.']) {
+    one(plan.replace('- A working demo\n', '').replace('ask me', `ask me\n${next}\n- Target: demo`), 'Owner', 'warning', /delivery goal/);
+  }
+});
+
+test('Who 也可能在任务表、进度表里；陌生列名只提醒', () => {
+  const task = '\n\n| What | Who | Checked by |\n| --- | --- | --- |\n| Draw a label | Rue | Kit |';
+  assert.deepEqual(checkPlan(small + task), []);
+  one(small + task.replace('Rue | Kit', 'Rue | Rue'), 'Draw a label', 'error', /Rue.*own work/);
+  assert.deepEqual(checkPlan(small + '\n\nWho | Job | Progress\n--- | --- | ---\nRue | Draw labels | 30%'), []);
+  one(orchard.replace("What they'll do", 'Local notes'), 'Local notes', 'warning', /responsibilities/);
+  one(orchard.replace('Who?', 'Column X'), 'Owner', 'warning', /find a role table/);
+});
+
+test('Who 配 Role 时按人名查，Model reason 排在模型前也能分别检查', () => {
+  const plan = orchard.replace("What they'll do", 'Role').replace('Main model | Model rationale', 'Model reason | Main model')
+    .replace('Elm | Crate sizes vary', 'Crate sizes vary | Elm').replace('Pine | Each crate has one label', 'Each crate has one label | Pine');
+  assert.deepEqual(checkPlan(plan), []);
+  one(plan.replace('Count apples in each crate', ''), 'Crate sizes vary', 'error', /Mo.*responsible/);
+  one(plan.replace('Crate sizes vary | Elm', 'Crate sizes vary | '), 'Count apples', 'error', /Mo.*model/);
+  one(plan.replace('Crate sizes vary', ''), 'Count apples', 'warning', /Mo.*why/);
+});
